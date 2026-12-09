@@ -45,7 +45,7 @@ export function UserFormPage() {
 
     try {
       if (isEdit && id) {
-        await userService.update(Number(id), {
+        await userService.replace(Number(id), {
           username: username.trim(),
           firstName: firstName.trim() || null,
           lastName: lastName.trim() || null,

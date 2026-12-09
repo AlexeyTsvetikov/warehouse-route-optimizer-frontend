@@ -46,7 +46,7 @@ export function CategoryFormPage({ user }: CategoryFormPageProps) {
 
     try {
       if (isEdit && id) {
-        await categoryService.update(Number(id), { name, description });
+        await categoryService.replace(Number(id), { name, description });
       } else {
         await categoryService.create({ name, description });
       }

@@ -40,18 +40,18 @@ export const orderService = {
     return res.data;
   },
 
-  update: async (orderNumber: string, data: OrderRequest): Promise<OrderResponse> => {
+  replace: async (orderNumber: string, data: OrderRequest): Promise<OrderResponse> => {
     const res = await api.put<OrderResponse>(`/orders/${orderNumber}`, data);
     return res.data;
   },
 
   startProcessing: async (orderNumber: string): Promise<OrderResponse> => {
-    const res = await api.patch<OrderResponse>(`/orders/${orderNumber}/start`);
+    const res = await api.post<OrderResponse>(`/orders/${orderNumber}/start`);
     return res.data;
   },
 
   complete: async (orderNumber: string): Promise<OrderResponse> => {
-    const res = await api.patch<OrderResponse>(`/orders/${orderNumber}/complete`);
+    const res = await api.post<OrderResponse>(`/orders/${orderNumber}/complete`);
     return res.data;
   },
 
@@ -61,7 +61,7 @@ export const orderService = {
   },
 
   cancel: async (orderNumber: string): Promise<OrderResponse> => {
-    const res = await api.patch<OrderResponse>(`/orders/${orderNumber}/cancel`);
+    const res = await api.post<OrderResponse>(`/orders/${orderNumber}/cancel`);
     return res.data;
   },
 
@@ -87,7 +87,7 @@ export const orderService = {
     return res.data;
   },
 
-  updateItem: async (
+  replaceItem: async (
     orderNumber: string,
     id: number,
     data: OrderItemRequest

@@ -40,7 +40,7 @@ export const userService = {
     return res.data;
   },
 
-  update: async (id: number, data: UserUpdateRequest): Promise<UserResponse> => {
+  replace: async (id: number, data: UserUpdateRequest): Promise<UserResponse> => {
     const res = await api.put<UserResponse>(`/users/${id}`, data);
     return res.data;
   },

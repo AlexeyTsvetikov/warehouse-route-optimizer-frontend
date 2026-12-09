@@ -94,7 +94,7 @@ export function ProductFormPage({ user }: ProductFormPageProps) {
 
     try {
       if (isEdit && id) {
-        await productService.update(Number(id), payload);
+        await productService.replace(Number(id), payload);
         navigate(backUrl);
       } else {
         const created = await productService.create(payload);

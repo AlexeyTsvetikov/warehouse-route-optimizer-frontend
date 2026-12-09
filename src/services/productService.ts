@@ -34,7 +34,7 @@ export const productService = {
     return res.data;
   },
 
-  update: async (id: number, data: ProductRequest): Promise<ProductResponse> => {
+  replace: async (id: number, data: ProductRequest): Promise<ProductResponse> => {
     const res = await api.put<ProductResponse>(`/products/${id}`, data);
     return res.data;
   },

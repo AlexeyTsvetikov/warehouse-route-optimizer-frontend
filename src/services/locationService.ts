@@ -32,7 +32,7 @@ export const locationService = {
     return res.data;
   },
 
-  update: async (id: number, data: LocationRequest): Promise<LocationResponse> => {
+  replace: async (id: number, data: LocationRequest): Promise<LocationResponse> => {
     const res = await api.put<LocationResponse>(`/locations/${id}`, data);
     return res.data;
   },
@@ -42,7 +42,7 @@ export const locationService = {
   },
 
   activate: async (id: number): Promise<LocationResponse> => {
-    const res = await api.patch<LocationResponse>(`/locations/${id}/activate`);
+    const res = await api.post<LocationResponse>(`/locations/${id}/activate`);
     return res.data;
   },
 };

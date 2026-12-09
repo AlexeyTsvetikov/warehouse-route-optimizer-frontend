@@ -57,7 +57,7 @@ export const taskService = {
     return res.data;
   },
 
-  update: async (id: number, data: WarehouseTaskRequest): Promise<WarehouseTaskResponse> => {
+  replace: async (id: number, data: WarehouseTaskRequest): Promise<WarehouseTaskResponse> => {
     const res = await api.put<WarehouseTaskResponse>(`/tasks/${id}`, data);
     return res.data;
   },
@@ -67,7 +67,7 @@ export const taskService = {
   },
 
   assign: async (id: number, username: string): Promise<WarehouseTaskResponse> => {
-    const res = await api.patch<WarehouseTaskResponse>(`/tasks/${id}/assign`, null, {
+    const res = await api.post<WarehouseTaskResponse>(`/tasks/${id}/assign`, null, {
       params: { username },
     });
     return res.data;
@@ -79,12 +79,12 @@ export const taskService = {
   },
 
   start: async (id: number): Promise<WarehouseTaskResponse> => {
-    const res = await api.patch<WarehouseTaskResponse>(`/tasks/${id}/start`);
+    const res = await api.post<WarehouseTaskResponse>(`/tasks/${id}/start`);
     return res.data;
   },
 
   complete: async (id: number, confirmedQuantity?: number): Promise<WarehouseTaskResponse> => {
-    const res = await api.patch<WarehouseTaskResponse>(`/tasks/${id}/complete`, null, {
+    const res = await api.post<WarehouseTaskResponse>(`/tasks/${id}/complete`, null, {
       params: confirmedQuantity != null ? { confirmedQuantity } : undefined,
     });
     return res.data;

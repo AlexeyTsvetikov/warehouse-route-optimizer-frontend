@@ -63,7 +63,7 @@ export function OrderFormPage() {
 
     try {
       if (isEdit && orderNumber) {
-        await orderService.update(orderNumber, payload);
+        await orderService.replace(orderNumber, payload);
         navigate(backUrl);
       } else {
         const created = await orderService.create(payload);

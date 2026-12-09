@@ -82,7 +82,7 @@ export function LocationFormPage() {
     try {
       if (isEdit && id) {
         const locationId = Number(id);
-        await locationService.update(locationId, payload);
+        await locationService.replace(locationId, payload);
 
         if (isActive !== initialIsActive) {
           if (isActive) {

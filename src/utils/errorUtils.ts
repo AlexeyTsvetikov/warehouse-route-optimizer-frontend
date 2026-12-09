@@ -7,7 +7,7 @@ export function getErrorMessage(err: unknown, fallback = 'Произошла о�
       return data;
     }
     if (data && typeof data === 'object') {
-      return data.message || data.error || fallback;
+      return data.detail || data.message || data.error || fallback;
     }
   }
   if (err instanceof Error && err.message) {

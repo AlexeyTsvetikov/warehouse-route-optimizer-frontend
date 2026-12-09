@@ -91,7 +91,7 @@ export function OrderItemFormPage({ user }: OrderItemFormPageProps) {
       };
 
       if (isEdit && id) {
-        await orderService.updateItem(orderNumber, Number(id), payload);
+        await orderService.replaceItem(orderNumber, Number(id), payload);
       } else {
         await orderService.addItem(orderNumber, payload);
       }

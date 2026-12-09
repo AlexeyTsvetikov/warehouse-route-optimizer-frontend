@@ -32,7 +32,7 @@ export const categoryService = {
     return res.data;
   },
 
-  update: async (id: number, data: CategoryRequest): Promise<CategoryResponse> => {
+  replace: async (id: number, data: CategoryRequest): Promise<CategoryResponse> => {
     const res = await api.put<CategoryResponse>(`/categories/${id}`, data);
     return res.data;
   },

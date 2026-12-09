@@ -106,7 +106,7 @@ export function TaskFormPage() {
 
     try {
       if (isEdit && id) {
-        await taskService.update(Number(id), payload);
+        await taskService.replace(Number(id), payload);
         navigate(backUrl);
       } else {
         const created = await taskService.create(payload);
