@@ -104,18 +104,19 @@ export function LocationFormPage() {
       setLoading(false);
     }
   };
-
   return (
-    <div className="container" style={{ maxWidth: '700px' }}>
+    <div className="container py-3" style={{ maxWidth: '760px' }}>
       <div className="card card-custom p-4">
-        <h1 className="text-center mb-4">
-          <i className={`bi ${isEdit ? 'bi-pencil-square' : 'bi-plus-circle'} me-2`}></i>
-          {isEdit ? 'Редактировать локацию' : 'Создать локацию'}
-        </h1>
+        <div className="pb-3 mb-4 border-bottom">
+          <h1 className="h4 mb-0 fw-bold text-dark">
+            {isEdit ? 'Редактирование локации' : 'Новая локация'}
+          </h1>
+          {isEdit && code && <div className="text-muted small mt-2">Код: {code}</div>}
+        </div>
 
         {errorMessage && (
-          <div className="alert alert-danger alert-dismissible fade show" role="alert">
-            <i className="bi bi-exclamation-triangle me-1"></i>
+          <div className="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+            <i className="bi bi-exclamation-triangle me-2"></i>
             {errorMessage}
             <button
               type="button"
@@ -127,114 +128,130 @@ export function LocationFormPage() {
         )}
 
         <form onSubmit={handleSubmit}>
-          <div className="mb-3">
-            <label className="form-label" htmlFor="code">
-              <i className="bi bi-upc-scan me-1"></i> Код
-            </label>
-            <input
-              type="text"
-              id="code"
-              className="form-control"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              maxLength={100}
-              required
-              disabled={loading}
-              aria-label="Код локации"
-            />
-          </div>
-
-          <div className="mb-3">
-            <label className="form-label" htmlFor="type">
-              <i className="bi bi-grid-3x3-gap-fill me-1"></i> Тип локации
-            </label>
-            <select
-              id="type"
-              className="form-select"
-              value={type}
-              onChange={(e) => setType(e.target.value as LocationType)}
-              disabled={loading}
-              aria-label="Тип локации"
-            >
-              {LOCATION_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {LOCATION_TYPE_LABELS[t]}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="row">
-            <div className="col-md-4 mb-3">
-              <label className="form-label" htmlFor="width">
-                <i className="bi bi-aspect-ratio me-1"></i> Ширина
+          <div className="row g-3 mb-3">
+            <div className="col-12 col-md-5">
+              <label className="form-label fw-medium" htmlFor="code">
+                Код локации <span className="text-danger">*</span>
               </label>
               <input
-                type="number"
-                step="0.01"
-                min="0.01"
-                id="width"
+                type="text"
+                id="code"
                 className="form-control"
-                value={width}
-                onChange={(e) => setWidth(e.target.value)}
+                placeholder="Например, BULK-01"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                maxLength={100}
+                required
                 disabled={loading}
-                aria-label="Ширина локации"
               />
             </div>
-            <div className="col-md-4 mb-3">
-              <label className="form-label" htmlFor="depth">
-                <i className="bi bi-aspect-ratio me-1"></i> Глубина
+
+            <div className="col-12 col-md-7">
+              <label className="form-label fw-medium" htmlFor="type">
+                Тип локации <span className="text-danger">*</span>
               </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0.01"
-                id="depth"
-                className="form-control"
-                value={depth}
-                onChange={(e) => setDepth(e.target.value)}
+              <select
+                id="type"
+                className="form-select"
+                value={type}
+                onChange={(e) => setType(e.target.value as LocationType)}
                 disabled={loading}
-                aria-label="Глубина локации"
-              />
-            </div>
-            <div className="col-md-4 mb-3">
-              <label className="form-label" htmlFor="height">
-                <i className="bi bi-aspect-ratio me-1"></i> Высота
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0.01"
-                id="height"
-                className="form-control"
-                value={height}
-                onChange={(e) => setHeight(e.target.value)}
-                disabled={loading}
-                aria-label="Высота локации"
-              />
+              >
+                {LOCATION_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {LOCATION_TYPE_LABELS[t]}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 
-          <div className="mb-3">
-            <label className="form-label" htmlFor="maxWeight">
-              <i className="bi bi-handbag-fill me-1"></i> Макс. вес (кг)
-            </label>
-            <input
-              type="number"
-              step="0.01"
-              min="0.01"
-              id="maxWeight"
-              className="form-control"
-              value={maxWeight}
-              onChange={(e) => setMaxWeight(e.target.value)}
-              disabled={loading}
-              aria-label="Максимальный вес в килограммах"
-            />
+          <div className="row g-3 mb-3">
+            <div className="col-6 col-md-3">
+              <label className="form-label fw-medium" htmlFor="maxWeight">
+                Макс. вес
+              </label>
+              <div className="input-group">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  id="maxWeight"
+                  className="form-control"
+                  placeholder="0"
+                  value={maxWeight}
+                  onChange={(e) => setMaxWeight(e.target.value)}
+                  disabled={loading}
+                />
+                <span className="input-group-text bg-light text-muted">кг</span>
+              </div>
+            </div>
+
+            <div className="col-6 col-md-3">
+              <label className="form-label fw-medium" htmlFor="width">
+                Ширина
+              </label>
+              <div className="input-group">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  id="width"
+                  className="form-control"
+                  placeholder="0"
+                  value={width}
+                  onChange={(e) => setWidth(e.target.value)}
+                  disabled={loading}
+                />
+                <span className="input-group-text bg-light text-muted">см</span>
+              </div>
+            </div>
+
+            <div className="col-6 col-md-3">
+              <label className="form-label fw-medium" htmlFor="depth">
+                Глубина
+              </label>
+              <div className="input-group">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  id="depth"
+                  className="form-control"
+                  placeholder="0"
+                  value={depth}
+                  onChange={(e) => setDepth(e.target.value)}
+                  disabled={loading}
+                />
+                <span className="input-group-text bg-light text-muted">см</span>
+              </div>
+            </div>
+
+            <div className="col-6 col-md-3">
+              <label className="form-label fw-medium" htmlFor="height">
+                Высота
+              </label>
+              <div className="input-group">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  id="height"
+                  className="form-control"
+                  placeholder="0"
+                  value={height}
+                  onChange={(e) => setHeight(e.target.value)}
+                  disabled={loading}
+                />
+                <span className="input-group-text bg-light text-muted">см</span>
+              </div>
+            </div>
           </div>
-          <div className="row">
-            <div className="col-md-6 mb-3">
-              <label className="form-label" htmlFor="coordX">
-                <i className="bi bi-geo-alt me-1"></i> Координата X
+
+          <div className="row g-3 mb-3">
+            <div className="col-6">
+              <label className="form-label fw-medium" htmlFor="coordX">
+                Координата X
               </label>
               <input
                 type="number"
@@ -242,15 +259,16 @@ export function LocationFormPage() {
                 min="0"
                 id="coordX"
                 className="form-control"
+                placeholder="0.00"
                 value={coordX}
                 onChange={(e) => setCoordX(e.target.value)}
                 disabled={loading}
-                aria-label="Координата X на складе"
               />
             </div>
-            <div className="col-md-6 mb-3">
-              <label className="form-label" htmlFor="coordY">
-                <i className="bi bi-geo-alt me-1"></i> Координата Y
+
+            <div className="col-6">
+              <label className="form-label fw-medium" htmlFor="coordY">
+                Координата Y
               </label>
               <input
                 type="number"
@@ -258,51 +276,67 @@ export function LocationFormPage() {
                 min="0"
                 id="coordY"
                 className="form-control"
+                placeholder="0.00"
                 value={coordY}
                 onChange={(e) => setCoordY(e.target.value)}
                 disabled={loading}
-                aria-label="Координата Y на складе"
               />
             </div>
           </div>
 
-          <div className="mb-3">
-            <label className="form-label" htmlFor="description">
-              <i className="bi bi-file-text me-1"></i> Описание
+          <div className={isEdit ? 'mb-3' : 'mb-4 pb-4 border-bottom'}>
+            <label className="form-label fw-medium" htmlFor="description">
+              Описание
             </label>
             <textarea
               id="description"
               className="form-control"
               rows={2}
               maxLength={500}
+              placeholder="Зона стеллажа, особенности доступа..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               disabled={loading}
-              aria-label="Описание локации"
             ></textarea>
           </div>
 
-          <div className="mb-3 form-check">
-            <input
-              type="checkbox"
-              className="form-check-input"
-              id="isActive"
-              checked={isActive}
-              onChange={(e) => setIsActive(e.target.checked)}
-              disabled={loading}
-            />
-            <label className="form-check-label" htmlFor="isActive">
-              Используется
-            </label>
-          </div>
+          {isEdit && (
+            <div className="mb-4 pb-4 border-bottom">
+              <div className="form-check form-switch">
+                <input
+                  type="checkbox"
+                  className="form-check-input"
+                  role="switch"
+                  id="isActive"
+                  checked={isActive}
+                  onChange={(e) => setIsActive(e.target.checked)}
+                  disabled={loading}
+                />
+                <label className="form-check-label fw-medium text-dark" htmlFor="isActive">
+                  Локация используется
+                </label>
+              </div>
+            </div>
+          )}
 
-          <div className="d-flex gap-2 mb-3">
-            <button type="submit" className="btn btn-primary flex-fill" disabled={loading}>
-              <i className="bi bi-check-lg me-1"></i> Сохранить
-            </button>
-            <Link to={backUrl} className="btn btn-outline-secondary flex-fill">
-              <i className="bi bi-x-lg me-1"></i> Отмена
+          <div className="d-flex flex-wrap align-items-stretch justify-content-end gap-2">
+            <Link
+              to={backUrl}
+              className="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2"
+              style={{ width: '150px' }}
+            >
+              <i className="bi bi-x-circle"></i>
+              <span>Отмена</span>
             </Link>
+            <button
+              type="submit"
+              className="btn btn-outline-success d-inline-flex align-items-center justify-content-center gap-2"
+              style={{ width: '150px' }}
+              disabled={loading}
+            >
+              <i className="bi bi-check-circle"></i>
+              <span>{isEdit ? 'Сохранить' : 'Создать'}</span>
+            </button>
           </div>
         </form>
       </div>

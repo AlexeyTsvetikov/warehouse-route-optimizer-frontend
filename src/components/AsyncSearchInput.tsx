@@ -83,6 +83,14 @@ export function AsyncSearchInput({
         }}
         onFocus={() => options.length > 0 && setIsOpen(true)}
         onBlur={() => setTimeout(() => setIsOpen(false), 150)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && isOpen && options.length > 0) {
+            e.preventDefault();
+            handleSelect(options[0]);
+          } else if (e.key === 'Escape' && isOpen) {
+            setIsOpen(false);
+          }
+        }}
         placeholder={placeholder}
         autoComplete="off"
         disabled={disabled}
@@ -92,17 +100,17 @@ export function AsyncSearchInput({
 
       {isOpen && options.length > 0 && (
         <ul
-          className="list-group position-absolute w-100 shadow-sm"
-          style={{ zIndex: 1000, maxHeight: '220px', overflowY: 'auto' }}
+          className="list-group position-absolute w-100 shadow-sm mt-1"
+          style={{ zIndex: 1050, maxHeight: '220px', overflowY: 'auto' }}
         >
           {options.map((opt) => (
             <li
               key={opt.value}
-              className="list-group-item list-group-item-action"
+              className="list-group-item list-group-item-action py-2 small"
               style={{ cursor: 'pointer' }}
               onMouseDown={() => handleSelect(opt)}
             >
-              <strong>{opt.label}</strong>
+              <strong className="text-dark">{opt.label}</strong>
               {opt.subLabel && <span className="text-muted"> — {opt.subLabel}</span>}
             </li>
           ))}

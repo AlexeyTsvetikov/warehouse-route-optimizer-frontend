@@ -13,6 +13,7 @@ import {
   type WarehouseTaskType,
 } from '../../types/task';
 import { getErrorMessage } from '../../utils/errorUtils.ts';
+import { LOCATION_TYPE_LABELS } from '../../types/location.ts';
 
 export function TaskFormPage() {
   const { id } = useParams<{ id: string }>();
@@ -67,16 +68,20 @@ export function TaskFormPage() {
     return page.content.map((loc) => ({
       value: loc.code,
       label: loc.code,
-      subLabel: loc.type,
+      subLabel: LOCATION_TYPE_LABELS[loc.type] ?? loc.type,
     }));
   }, []);
 
   const loadUsers = useCallback(async (query: string): Promise<SearchOption[]> => {
     const page = await userService.getAll(1, 20, 'username', 'ASC', query);
-    return page.content.map((u) => ({
-      value: u.username,
-      label: u.username,
-    }));
+    return page.content.map((u) => {
+      const fullName = [u.firstName, u.lastName].filter(Boolean).join(' ');
+      return {
+        value: u.username,
+        label: u.username,
+        subLabel: fullName || undefined,
+      };
+    });
   }, []);
 
   const loadOrders = useCallback(async (query: string): Promise<SearchOption[]> => {
@@ -84,6 +89,7 @@ export function TaskFormPage() {
     return page.content.map((o) => ({
       value: o.orderNumber,
       label: o.orderNumber,
+      subLabel: o.customerName || undefined,
     }));
   }, []);
 
@@ -120,16 +126,18 @@ export function TaskFormPage() {
   };
 
   return (
-    <div className="container" style={{ maxWidth: '600px' }}>
+    <div className="container py-3" style={{ maxWidth: '760px' }}>
       <div className="card card-custom p-4">
-        <h1 className="text-center mb-4">
-          <i className={`bi ${isEdit ? 'bi-pencil-square' : 'bi-plus-circle'} me-2`}></i>
-          {isEdit ? 'Редактировать задачу' : 'Создать задачу'}
-        </h1>
+        <div className="pb-3 mb-4 border-bottom">
+          <h1 className="h4 mb-0 fw-bold text-dark">
+            {isEdit ? 'Редактирование задачи' : 'Новая задача'}
+          </h1>
+          {isEdit && productSku && <div className="text-muted small mt-2">Товар: {productSku}</div>}
+        </div>
 
         {errorMessage && (
-          <div className="alert alert-danger alert-dismissible fade show" role="alert">
-            <i className="bi bi-exclamation-triangle me-1"></i>
+          <div className="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+            <i className="bi bi-exclamation-triangle me-2"></i>
             {errorMessage}
             <button
               type="button"
@@ -141,134 +149,145 @@ export function TaskFormPage() {
         )}
 
         <form onSubmit={handleSubmit}>
-          <div className="mb-3">
-            <label className="form-label" htmlFor="type">
-              <i className="bi bi-tag me-1"></i> Тип задачи
-            </label>
-            <select
-              id="type"
-              className="form-select"
-              value={type}
-              onChange={(e) => setType(e.target.value as WarehouseTaskType)}
-              required
-              disabled={loading}
-              aria-label="Тип задачи"
-            >
-              {ALL_TASK_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {TASK_TYPE_LABELS[t]} ({t})
-                </option>
-              ))}
-            </select>
+          <div className="row g-3 mb-3">
+            <div className="col-12 col-md-8">
+              <label className="form-label fw-medium" htmlFor="type">
+                Тип задачи <span className="text-danger">*</span>
+              </label>
+              <select
+                id="type"
+                className="form-select"
+                value={type}
+                onChange={(e) => setType(e.target.value as WarehouseTaskType)}
+                required
+                disabled={loading}
+              >
+                {ALL_TASK_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {TASK_TYPE_LABELS[t]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="col-12 col-md-4">
+              <label className="form-label fw-medium" htmlFor="plannedQuantity">
+                Количество <span className="text-danger">*</span>
+              </label>
+              <input
+                type="number"
+                id="plannedQuantity"
+                className="form-control"
+                min={1}
+                placeholder="1"
+                required
+                value={plannedQuantity}
+                onChange={(e) => setPlannedQuantity(e.target.value)}
+                disabled={loading}
+              />
+            </div>
           </div>
 
           <div className="mb-3">
-            <label className="form-label" htmlFor="productSearch">
-              <i className="bi bi-box-seam me-1"></i> Товар
+            <label className="form-label fw-medium" htmlFor="productSearch">
+              Товар <span className="text-danger">*</span>
             </label>
             <AsyncSearchInput
               id="productSearch"
               value={productSku}
               onChange={setProductSku}
               loadOptions={loadProducts}
-              placeholder="Начните вводить SKU или название..."
+              placeholder="Начните вводить SKU или название товара..."
               disabled={loading}
               required
               ariaLabel="Поиск товара"
             />
           </div>
 
-          <div className="mb-3">
-            <label className="form-label" htmlFor="plannedQuantity">
-              <i className="bi bi-123 me-1"></i> Количество
-            </label>
-            <input
-              type="number"
-              id="plannedQuantity"
-              className="form-control"
-              min={1}
-              required
-              value={plannedQuantity}
-              onChange={(e) => setPlannedQuantity(e.target.value)}
-              disabled={loading}
-              aria-label="Плановое количество"
-            />
+          <div className="row g-3 mb-3">
+            <div className="col-12 col-md-6">
+              <label className="form-label fw-medium" htmlFor="sourceLocationSearch">
+                Откуда (локация)
+              </label>
+              <AsyncSearchInput
+                id="sourceLocationSearch"
+                value={sourceLocationCode}
+                onChange={setSourceLocationCode}
+                loadOptions={loadLocations}
+                placeholder="Для приёмки оставьте пустым"
+                disabled={loading}
+                ariaLabel="Поиск локации отгрузки"
+              />
+            </div>
+
+            <div className="col-12 col-md-6">
+              <label className="form-label fw-medium" htmlFor="targetLocationSearch">
+                Куда (локация)
+              </label>
+              <AsyncSearchInput
+                id="targetLocationSearch"
+                value={targetLocationCode}
+                onChange={setTargetLocationCode}
+                loadOptions={loadLocations}
+                placeholder="Для отбора оставьте пустым"
+                disabled={loading}
+                ariaLabel="Поиск локации назначения"
+              />
+            </div>
           </div>
 
-          <div className="mb-3">
-            <label className="form-label" htmlFor="sourceLocationSearch">
-              <i className="bi bi-arrow-right me-1"></i> Откуда (локация)
-              <small className="text-muted ms-1">— для PICKING и MOVEMENT</small>
-            </label>
-            <AsyncSearchInput
-              id="sourceLocationSearch"
-              value={sourceLocationCode}
-              onChange={setSourceLocationCode}
-              loadOptions={loadLocations}
-              placeholder="Для RECEIVING оставьте пустым"
-              disabled={loading}
-              ariaLabel="Поиск локации отгрузки"
-            />
+          <div className="mb-4 pb-4 border-bottom">
+            <div className="row g-3">
+              <div className="col-12 col-md-6">
+                <label className="form-label fw-medium" htmlFor="operatorSearch">
+                  Оператор
+                </label>
+                <AsyncSearchInput
+                  id="operatorSearch"
+                  value={assignedUsername}
+                  onChange={setAssignedUsername}
+                  loadOptions={loadUsers}
+                  placeholder="Начните вводить логин оператора..."
+                  disabled={loading}
+                  ariaLabel="Поиск оператора"
+                />
+              </div>
+
+              <div className="col-12 col-md-6">
+                <label className="form-label fw-medium" htmlFor="orderSearch">
+                  Заказ
+                </label>
+                <AsyncSearchInput
+                  id="orderSearch"
+                  value={orderNumber}
+                  onChange={setOrderNumber}
+                  loadOptions={loadOrders}
+                  placeholder="Начните вводить номер заказа..."
+                  disabled={loading}
+                  ariaLabel="Поиск заказа"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="mb-3">
-            <label className="form-label" htmlFor="targetLocationSearch">
-              <i className="bi bi-arrow-left me-1"></i> Куда (локация)
-              <small className="text-muted ms-1">— для RECEIVING и MOVEMENT</small>
-            </label>
-            <AsyncSearchInput
-              id="targetLocationSearch"
-              value={targetLocationCode}
-              onChange={setTargetLocationCode}
-              loadOptions={loadLocations}
-              placeholder="Для PICKING оставьте пустым"
-              disabled={loading}
-              ariaLabel="Поиск локации назначения"
-            />
-          </div>
-
-          <div className="mb-3">
-            <label className="form-label" htmlFor="operatorSearch">
-              <i className="bi bi-person me-1"></i> Оператор
-            </label>
-            <AsyncSearchInput
-              id="operatorSearch"
-              value={assignedUsername}
-              onChange={setAssignedUsername}
-              loadOptions={loadUsers}
-              placeholder="Начните вводить логин оператора..."
-              disabled={loading}
-              ariaLabel="Поиск оператора"
-            />
-          </div>
-
-          <div className="mb-3">
-            <label className="form-label" htmlFor="orderSearch">
-              <i className="bi bi-truck me-1"></i> Заказ
-            </label>
-            <AsyncSearchInput
-              id="orderSearch"
-              value={orderNumber}
-              onChange={setOrderNumber}
-              loadOptions={loadOrders}
-              placeholder="Начните вводить номер заказа..."
-              disabled={loading}
-              ariaLabel="Поиск заказа"
-            />
-          </div>
-
-          <div className="d-flex gap-2 mb-3">
+          <div className="d-flex flex-wrap align-items-stretch justify-content-end gap-2">
+            <Link
+              to={backUrl}
+              className="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2"
+              style={{ width: '150px' }}
+            >
+              <i className="bi bi-x-circle"></i>
+              <span>Отмена</span>
+            </Link>
             <button
               type="submit"
-              className="btn btn-primary flex-fill"
+              className="btn btn-outline-success d-inline-flex align-items-center justify-content-center gap-2"
+              style={{ width: '150px' }}
               disabled={loading}
-              aria-label="Сохранить задачу"
             >
-              <i className="bi bi-check-lg me-1"></i> Сохранить
+              <i className="bi bi-check-circle"></i>
+              <span>{isEdit ? 'Сохранить' : 'Создать'}</span>
             </button>
-            <Link to={backUrl} className="btn btn-outline-secondary flex-fill" aria-label="Отмена">
-              <i className="bi bi-x-lg me-1"></i> Отмена
-            </Link>
           </div>
         </form>
       </div>

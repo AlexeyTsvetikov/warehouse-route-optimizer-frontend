@@ -1,6 +1,8 @@
-import { useEffect, useState, useCallback, type SyntheticEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { categoryService } from '../../services/categoryService';
+import { useFilteredList } from '../../hooks/useFilteredList';
+import { SortableHeader } from '../../components/SortableHeader';
 import { canManageCatalog } from '../../utils/permissions';
 import { Pagination } from '../../components/Pagination';
 import type { CategoryResponse } from '../../types/category';
@@ -12,42 +14,46 @@ interface CategoriesListPageProps {
 
 export function CategoriesListPage({ user }: CategoriesListPageProps) {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
 
-  const currentPage = Number(searchParams.get('page')) || 1;
-  const appliedSearch = searchParams.get('search') || '';
+  const {
+    currentPage,
+    appliedSearch,
+    appliedSort,
+    appliedOrder,
+    searchInput,
+    setSearchInput,
+    updateUrlParams,
+    handleSearchSubmit,
+    handleSort,
+    handleReset,
+  } = useFilteredList('filter', 'name', 'ASC');
 
   const [categories, setCategories] = useState<CategoryResponse[]>([]);
-  const [searchInput, setSearchInput] = useState(appliedSearch);
   const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const canManage = canManageCatalog(user);
 
-  const updateUrlParams = useCallback(
-    (page: number, search: string) => {
-      const params: Record<string, string> = {};
-      if (page > 1) params.page = String(page);
-      if (search.trim()) params.search = search.trim();
-      setSearchParams(params);
-    },
-    [setSearchParams]
-  );
-
   useEffect(() => {
     let isCancelled = false;
-    setSearchInput(appliedSearch);
 
     const fetchCategories = async () => {
       setLoading(true);
       setError(null);
       try {
-        const data = await categoryService.getAll(currentPage, 10, 'name', 'ASC', appliedSearch);
+        const data = await categoryService.getAll(
+          currentPage,
+          10,
+          appliedSort,
+          appliedOrder,
+          appliedSearch
+        );
         if (isCancelled) return;
 
         if (data.content.length === 0 && currentPage > 1 && data.page.totalPages > 0) {
-          updateUrlParams(data.page.totalPages, appliedSearch);
+          updateUrlParams(data.page.totalPages, appliedSearch, '');
           return;
         }
 
@@ -69,89 +75,103 @@ export function CategoriesListPage({ user }: CategoriesListPageProps) {
     return () => {
       isCancelled = true;
     };
-  }, [currentPage, appliedSearch, updateUrlParams]);
+  }, [currentPage, appliedSearch, appliedSort, appliedOrder, updateUrlParams]);
 
-  const handleSearchSubmit = (e: SyntheticEvent) => {
-    e.preventDefault();
-    updateUrlParams(1, searchInput);
-  };
-
-  const handleReset = () => {
-    setSearchInput('');
-    setSearchParams({});
-  };
-
-  const currentQueryString = searchParams.toString() ? `?${searchParams.toString()}` : '';
+  const currentQueryString = location.search;
+  const hasActiveFilters = Boolean(appliedSearch);
 
   return (
-    <div className="container">
+    <div className="container py-3">
       <div className="card card-custom p-4">
-        <h1 className="text-center mb-4">
-          <i className="bi bi-folder2-open me-2"></i> Категории товаров
-        </h1>
-
-        {error && <div className="alert alert-danger">{error}</div>}
-
-        <div className="row g-2 mb-4 align-items-center">
-          <div className="col-12 col-md">
-            <form onSubmit={handleSearchSubmit} className="d-flex gap-2">
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                className="form-control"
-                placeholder="Поиск..."
-                aria-label="Поиск по названию или описанию категории"
-              />
-              <button type="submit" className="btn btn-primary" title="Найти" disabled={loading}>
-                <i className="bi bi-search"></i>
-              </button>
-              <button
-                type="button"
-                onClick={handleReset}
-                className="btn btn-outline-secondary"
-                title="Сбросить поиск"
-                disabled={loading}
-              >
-                <i className="bi bi-arrow-repeat"></i>
-              </button>
-            </form>
-          </div>
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom">
+          <h1 className="h4 mb-0 fw-bold d-flex align-items-center gap-2">
+            <i className="bi bi-folder2-open text-success fs-5"></i>
+            <span>Категории товаров</span>
+          </h1>
 
           {canManage && (
-            <div className="col-12 col-md-auto">
-              <Link
-                to={`/categories/create${currentQueryString}`}
-                className="btn btn-success w-100"
-              >
-                <i className="bi bi-plus-lg me-1"></i> Добавить
-              </Link>
-            </div>
+            <Link
+              to={`/categories/create${currentQueryString}`}
+              className="btn btn-success d-inline-flex align-items-center gap-2 px-3"
+            >
+              <i className="bi bi-plus-circle"></i>
+              <span>Добавить категорию</span>
+            </Link>
           )}
         </div>
 
+        {error && <div className="alert alert-danger mb-3">{error}</div>}
+
+        <div className="row g-2 mb-4 align-items-stretch">
+          <div className="col-12 col-md">
+            <form onSubmit={handleSearchSubmit} className="d-flex gap-2 h-100">
+              <div className="input-group">
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  className="form-control"
+                  placeholder="Поиск по названию или описанию..."
+                  aria-label="Поиск по названию или описанию категории"
+                />
+                <button
+                  type="submit"
+                  className="btn btn-light border text-secondary px-3"
+                  title="Найти"
+                  disabled={loading}
+                >
+                  <i className="bi bi-search"></i>
+                </button>
+              </div>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="btn btn-light border text-secondary text-nowrap d-inline-flex align-items-center gap-2 px-3"
+                  disabled={loading}
+                >
+                  <i className="bi bi-arrow-counterclockwise"></i>
+                  <span>Сбросить фильтры</span>
+                </button>
+              )}
+            </form>
+          </div>
+        </div>
+
         <div className="table-responsive">
-          <table className="table table-hover align-middle">
+          <table className="table table-hover align-middle mb-3">
             <thead className="table-light">
-              <tr style={{ backgroundColor: '#e8f5e9' }}>
-                <th>
-                  <i className="bi bi-tag me-1"></i> Название
-                </th>
-                <th>
-                  <i className="bi bi-file-text me-1"></i> Описание
-                </th>
+              <tr>
+                <SortableHeader
+                  label="Название"
+                  field="name"
+                  currentSort={appliedSort}
+                  currentOrder={appliedOrder}
+                  onSort={handleSort}
+                  style={{ width: '320px' }}
+                />
+                <th>Описание</th>
+                {canManage && <th style={{ width: '32px' }}></th>}
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan={2} className="text-center py-4 text-muted">
-                    Загрузка...
-                  </td>
-                </tr>
+                Array.from({ length: 6 }).map((_, idx) => (
+                  <tr key={idx} className="placeholder-glow">
+                    <td>
+                      <span className="placeholder col-8 rounded"></span>
+                    </td>
+                    <td>
+                      <span className="placeholder col-10 rounded"></span>
+                    </td>
+                    {canManage && <td></td>}
+                  </tr>
+                ))
               ) : categories.length === 0 ? (
                 <tr>
-                  <td colSpan={2} className="text-center py-4 text-muted">
+                  <td colSpan={canManage ? 3 : 2} className="text-center py-5 text-muted">
+                    <i className="bi bi-inbox fs-2 d-block mb-2"></i>
                     Категории не найдены
                   </td>
                 </tr>
@@ -164,8 +184,13 @@ export function CategoriesListPage({ user }: CategoriesListPageProps) {
                     }
                     style={{ cursor: canManage ? 'pointer' : 'default' }}
                   >
-                    <td className="fw-bold">{cat.name}</td>
-                    <td>{cat.description}</td>
+                    <td className="fw-semibold text-dark">{cat.name}</td>
+                    <td className="text-secondary">{cat.description || '—'}</td>
+                    {canManage && (
+                      <td className="text-end text-muted">
+                        <i className="bi bi-chevron-right small"></i>
+                      </td>
+                    )}
                   </tr>
                 ))
               )}
@@ -176,7 +201,7 @@ export function CategoriesListPage({ user }: CategoriesListPageProps) {
         <Pagination
           currentPage={currentPage}
           totalPages={totalPages}
-          onPageChange={(page) => updateUrlParams(page, appliedSearch)}
+          onPageChange={(page) => updateUrlParams(page, appliedSearch, '')}
           disabled={loading}
         />
       </div>

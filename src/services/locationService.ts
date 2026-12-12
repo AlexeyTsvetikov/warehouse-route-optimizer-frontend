@@ -1,6 +1,6 @@
 import { api } from '../api/axiosInstance';
 import type { Page } from '../types/common';
-import type { LocationRequest, LocationResponse } from '../types/location';
+import type { LocationRequest, LocationResponse, LocationType } from '../types/location';
 
 export const locationService = {
   getAll: async (
@@ -8,7 +8,8 @@ export const locationService = {
     perPage = 10,
     sort = 'code',
     order: 'ASC' | 'DESC' = 'ASC',
-    search = ''
+    search = '',
+    type?: LocationType | ''
   ): Promise<Page<LocationResponse>> => {
     const res = await api.get<Page<LocationResponse>>('/locations', {
       params: {
@@ -17,6 +18,7 @@ export const locationService = {
         sort,
         order,
         search: search.trim() || undefined,
+        type: type || undefined,
       },
     });
     return res.data;

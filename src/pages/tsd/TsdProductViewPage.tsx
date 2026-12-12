@@ -70,41 +70,47 @@ export function TsdProductViewPage() {
   }
 
   return (
-    <div className="container mt-3" style={{ maxWidth: '600px' }}>
-      <div className="card card-custom p-4">
-        <h4 className="text-center mb-3">
-          <i className="bi bi-upc-scan me-2"></i> {product.sku}
-        </h4>
+    <div className="container py-3" style={{ maxWidth: '600px' }}>
+      <div className="card card-custom p-3 p-sm-4">
+        <div className="d-flex justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+          <h1 className="h5 mb-0 fw-bold text-dark d-flex align-items-center gap-2">
+            <i className="bi bi-upc-scan text-success"></i>
+            <span>{product.sku}</span>
+          </h1>
 
-        <div className="bg-white rounded p-3 shadow-sm border-0 mb-3">
+          <Link
+            to="/tsd/products"
+            className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 px-3"
+          >
+            <i className="bi bi-arrow-left"></i>
+            <span>Назад</span>
+          </Link>
+        </div>
+
+        <div className="bg-white rounded-3 p-3 border mb-4">
           <div className="border-bottom pb-2 mb-3">
-            <small
-              className="text-muted d-block text-uppercase"
-              style={{ fontSize: '0.7rem', letterSpacing: '0.05rem' }}
-            >
-              Название
-            </small>
-            <strong className="text-dark fs-5">{product.name}</strong>
+            <div className="text-muted small mb-1">Наименование</div>
+            <div className="fw-bold text-dark fs-6">{product.name}</div>
           </div>
 
           <div className="row g-3">
             <div className="col-12">
-              <label className="text-muted small d-block">Категория</label>
+              <div className="text-muted small mb-1">Категория</div>
               <div className="text-dark fw-medium">{product.categoryName}</div>
             </div>
 
             <div className="col-12">
-              <label className="text-muted small d-block">Описание</label>
+              <div className="text-muted small mb-1">Описание</div>
               <div className="text-dark small">{product.description || '—'}</div>
             </div>
 
             <div className="col-6">
-              <label className="text-muted small d-block">Вес (кг)</label>
+              <div className="text-muted small mb-1">Вес (кг)</div>
               <div className="text-dark fw-medium">{product.weight ?? '—'}</div>
             </div>
 
             <div className="col-6">
-              <label className="text-muted small d-block">Габариты</label>
+              <div className="text-muted small mb-1">Габариты</div>
               <div className="text-dark fw-medium">
                 {product.width != null
                   ? `${product.width} × ${product.depth} × ${product.height}`
@@ -114,44 +120,60 @@ export function TsdProductViewPage() {
           </div>
         </div>
 
-        <div className="p-3 border-bottom text-center">
-          <h5 className="mb-0 text-dark fw-bold">Остатки</h5>
-        </div>
+        <div>
+          <div className="d-flex justify-content-between align-items-center mb-3">
+            <h2 className="h6 fw-bold text-dark mb-0">
+              Остатки на складе <span className="text-muted fw-normal">({stocks.length})</span>
+            </h2>
+          </div>
 
-        <div className="d-flex flex-column gap-2 mt-2">
-          {stocks.length === 0 ? (
-            <div className="text-center text-muted py-3">
-              <i className="bi bi-inbox me-1"></i> Нет остатков
-            </div>
-          ) : (
-            stocks.map((stock) => (
-              <div key={stock.id} className="card border-0 shadow-sm">
-                <div className="card-body py-3">
-                  <div className="d-flex justify-content-between align-items-start">
+          <div className="d-flex flex-column gap-2">
+            {stocks.length === 0 ? (
+              <div className="text-center text-muted py-4 border rounded-3 bg-light-subtle">
+                <i className="bi bi-inbox fs-3 d-block mb-1"></i>
+                <span className="small">Нет остатков на складе</span>
+              </div>
+            ) : (
+              stocks.map((stock) => (
+                <div key={stock.id} className="rounded-3 border p-3 bg-white">
+                  <div className="d-flex justify-content-between align-items-start gap-2">
                     <div>
-                      <strong>{stock.locationCode}</strong>
-                      <small className="text-muted d-block">
+                      <div className="fw-bold text-dark">{stock.locationCode}</div>
+                      <small className="text-muted d-block mt-1">
                         {stock.inboundDate ? formatDateTime(stock.inboundDate) : '—'}
                       </small>
                     </div>
                     <div className="text-end">
-                      <div>
-                        <strong>{stock.quantity}</strong> шт.
-                      </div>
-                      <small className="text-muted">
-                        Резерв: {stock.reservedQuantity} | Доступно: {stock.availableQuantity}
+                      <div className="fw-bold text-dark">{stock.quantity} шт.</div>
+                      <small className="text-muted d-block mt-1">
+                        Резерв:{' '}
+                        <span
+                          className={
+                            stock.reservedQuantity > 0
+                              ? 'text-warning-emphasis fw-semibold'
+                              : 'text-muted'
+                          }
+                        >
+                          {stock.reservedQuantity}
+                        </span>{' '}
+                        •{' '}
+                        <span
+                          className={
+                            stock.availableQuantity > 0
+                              ? 'text-success fw-semibold'
+                              : 'text-danger fw-semibold'
+                          }
+                        >
+                          Доступно: {stock.availableQuantity}
+                        </span>
                       </small>
                     </div>
                   </div>
                 </div>
-              </div>
-            ))
-          )}
+              ))
+            )}
+          </div>
         </div>
-
-        <Link to="/tsd/products" className="btn btn-outline-secondary w-100 mt-3">
-          <i className="bi bi-arrow-left me-1"></i> Назад
-        </Link>
       </div>
     </div>
   );

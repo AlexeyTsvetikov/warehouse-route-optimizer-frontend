@@ -65,7 +65,6 @@ export const orderService = {
     return res.data;
   },
 
-  // --- Позиции заказа ---
   getItems: async (
     orderNumber: string,
     page = 1,
@@ -74,11 +73,6 @@ export const orderService = {
     const res = await api.get<Page<OrderItemResponse>>(`/orders/${orderNumber}/items`, {
       params: { page, perPage, sort: 'id', order: 'ASC' },
     });
-    return res.data;
-  },
-
-  getItemById: async (orderNumber: string, id: number): Promise<OrderItemResponse> => {
-    const res = await api.get<OrderItemResponse>(`/orders/${orderNumber}/items/${id}`);
     return res.data;
   },
 

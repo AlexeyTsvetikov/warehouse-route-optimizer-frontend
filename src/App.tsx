@@ -7,7 +7,6 @@ import { LoginPage } from './pages/auth/LoginPage';
 import { Navbar } from './components/Navbar';
 import { TsdLayout } from './components/TsdLayout';
 
-// Админка
 import { CategoriesListPage } from './pages/categories/CategoriesListPage';
 import { CategoryFormPage } from './pages/categories/CategoryFormPage';
 import { LocationsListPage } from './pages/locations/LocationsListPage';
@@ -15,7 +14,6 @@ import { LocationFormPage } from './pages/locations/LocationFormPage';
 import { OrdersListPage } from './pages/orders/OrdersListPage';
 import { OrderFormPage } from './pages/orders/OrderFormPage';
 import { OrderViewPage } from './pages/orders/OrderViewPage';
-import { OrderItemFormPage } from './pages/orders/OrderItemFormPage';
 import { ProductsListPage } from './pages/products/ProductsListPage';
 import { ProductFormPage } from './pages/products/ProductFormPage';
 import { ProductViewPage } from './pages/products/ProductViewPage';
@@ -27,7 +25,6 @@ import { TasksListPage } from './pages/tasks/TasksListPage';
 import { TaskFormPage } from './pages/tasks/TaskFormPage';
 import { TaskViewPage } from './pages/tasks/TaskViewPage';
 
-// ТСД
 import { TsdTasksListPage } from './pages/tsd/TsdTasksListPage';
 import { TsdTaskViewPage } from './pages/tsd/TsdTaskViewPage';
 import { TsdRoutePage } from './pages/tsd/TsdRoutePage';
@@ -91,9 +88,7 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Десктопная панель управления */}
         <Route element={<DesktopLayout user={user} onLogout={handleLogout} />}>
-          {/* Категории */}
           <Route path="/categories" element={<CategoriesListPage user={user} />} />
           <Route
             path="/categories/create"
@@ -108,7 +103,6 @@ function App() {
             }
           />
 
-          {/* Локации */}
           <Route path="/locations" element={<LocationsListPage user={user} />} />
           <Route
             path="/locations/create"
@@ -119,7 +113,6 @@ function App() {
             element={canManage ? <LocationFormPage /> : <Navigate to="/locations" replace />}
           />
 
-          {/* Заказы */}
           <Route path="/orders" element={<OrdersListPage user={user} />} />
           <Route
             path="/orders/create"
@@ -130,20 +123,7 @@ function App() {
             element={canManage ? <OrderFormPage /> : <Navigate to="/orders" replace />}
           />
           <Route path="/orders/:orderNumber" element={<OrderViewPage user={user} />} />
-          <Route
-            path="/orders/:orderNumber/items/create"
-            element={
-              canManage ? <OrderItemFormPage user={user} /> : <Navigate to="/orders" replace />
-            }
-          />
-          <Route
-            path="/orders/:orderNumber/items/edit/:id"
-            element={
-              canManage ? <OrderItemFormPage user={user} /> : <Navigate to="/orders" replace />
-            }
-          />
 
-          {/* Товары */}
           <Route path="/products" element={<ProductsListPage user={user} />} />
           <Route
             path="/products/create"
@@ -159,10 +139,8 @@ function App() {
           />
           <Route path="/products/:id" element={<ProductViewPage user={user} />} />
 
-          {/* Запасы */}
           <Route path="/stocks" element={<StocksListPage />} />
 
-          {/* Задачи */}
           <Route path="/tasks" element={<TasksListPage user={user} />} />
           <Route
             path="/tasks/create"
@@ -174,7 +152,6 @@ function App() {
           />
           <Route path="/tasks/:id" element={<TaskViewPage user={user} />} />
 
-          {/* Пользователи */}
           <Route
             path="/users"
             element={isAdmin ? <UsersListPage /> : <Navigate to={defaultHome} replace />}
@@ -194,7 +171,6 @@ function App() {
           <Route path="/users/change-password/self" element={<ChangePasswordPage />} />
         </Route>
 
-        {/* Терминал сбора данных (ТСД) */}
         <Route path="/tsd" element={<TsdLayout user={user} onLogout={handleLogout} />}>
           <Route index element={<Navigate to="/tsd/tasks" replace />} />
           <Route path="tasks" element={<TsdTasksListPage user={user} />} />

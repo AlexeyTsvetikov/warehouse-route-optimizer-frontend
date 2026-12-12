@@ -87,16 +87,32 @@ export function TsdOrdersListPage() {
     };
   }, [currentPage, appliedSearch, appliedFilter, appliedStatus, updateUrlParams]);
 
+  const hasActiveFilters = Boolean(appliedSearch || appliedFilter);
+
   return (
     <div
       className="card card-custom"
       style={{ minHeight: '75vh', display: 'flex', flexDirection: 'column' }}
     >
-      <div className="p-3 border-bottom text-center">
-        <h5 className="mb-0 text-dark fw-bold">Заказы</h5>
+      <div className="p-3 border-bottom d-flex justify-content-between align-items-center">
+        <h1 className="h5 mb-0 text-dark fw-bold d-flex align-items-center gap-2">
+          <i className="bi bi-truck text-success"></i>
+          <span>Заказы</span>
+        </h1>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={handleReset}
+            className="btn btn-sm btn-light border text-secondary d-inline-flex align-items-center gap-1"
+            disabled={loading}
+          >
+            <i className="bi bi-arrow-counterclockwise"></i>
+            <span>Сбросить фильтры</span>
+          </button>
+        )}
       </div>
 
-      <div className="p-3 border-bottom">
+      <div className="p-3 border-bottom bg-light-subtle">
         {errorMessage && <div className="alert alert-danger py-2 mb-2">{errorMessage}</div>}
 
         <select
@@ -109,32 +125,30 @@ export function TsdOrdersListPage() {
           <option value="">Все статусы</option>
           {ALL_ORDER_STATUSES.map((s) => (
             <option key={s} value={s}>
-              {ORDER_STATUS_LABELS[s]} ({s})
+              {ORDER_STATUS_LABELS[s]}
             </option>
           ))}
         </select>
 
-        <form onSubmit={handleSearchSubmit} className="d-flex gap-2">
-          <input
-            type="text"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            className="form-control"
-            placeholder="Поиск заказов..."
-            aria-label="Поиск заказов"
-          />
-          <button type="submit" className="btn btn-primary" disabled={loading} title="Найти">
-            <i className="bi bi-search"></i>
-          </button>
-          <button
-            type="button"
-            onClick={handleReset}
-            className="btn btn-outline-secondary"
-            disabled={loading}
-            title="Сбросить"
-          >
-            <i className="bi bi-arrow-repeat"></i>
-          </button>
+        <form onSubmit={handleSearchSubmit}>
+          <div className="input-group">
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              className="form-control"
+              placeholder="Поиск по номеру или клиенту..."
+              aria-label="Поиск заказов"
+            />
+            <button
+              type="submit"
+              className="btn btn-light border text-secondary px-3"
+              disabled={loading}
+              title="Найти"
+            >
+              <i className="bi bi-search"></i>
+            </button>
+          </div>
         </form>
       </div>
 
@@ -143,39 +157,39 @@ export function TsdOrdersListPage() {
           <div className="text-center text-muted py-5">Загрузка...</div>
         ) : orders.length === 0 ? (
           <div className="text-center text-muted py-5">
-            <i className="bi bi-inbox" style={{ fontSize: '4rem' }}></i>
-            <p className="mt-2">Ничего не найдено</p>
+            <i className="bi bi-inbox fs-1 d-block mb-2"></i>
+            <div>Ничего не найдено</div>
           </div>
         ) : (
           orders.map((order) => (
             <Link
               key={order.id}
               to={`/tsd/orders/${order.orderNumber}`}
-              className="list-group-item list-group-item-action mb-2 rounded p-3 shadow-sm text-decoration-none d-block"
+              className="list-group-item list-group-item-action mb-2 rounded-3 p-3 border shadow-sm text-decoration-none d-block bg-white"
             >
               <div className="d-flex align-items-center">
-                <div className="bg-light rounded p-2 me-3">
-                  <i className="bi bi-truck text-secondary" style={{ fontSize: '1.5rem' }}></i>
+                <div className="bg-light rounded-2 p-2 me-3 text-secondary">
+                  <i className="bi bi-truck fs-4"></i>
                 </div>
-                <div className="flex-grow-1">
-                  <div className="d-flex justify-content-between align-items-center">
+                <div className="flex-grow-1 min-w-0">
+                  <div className="d-flex justify-content-between align-items-center gap-2">
                     <strong className="text-dark">{order.orderNumber}</strong>
                     <span
-                      className={`badge ${getOrderBadgeClass(order.status)}`}
-                      style={{ padding: '0.4em 0.8em', fontSize: '0.85rem' }}
+                      className={`badge rounded-2 fw-medium px-2 py-1 d-inline-flex justify-content-center ${getOrderBadgeClass(order.status)}`}
+                      style={{ minWidth: '96px', fontSize: '0.8rem' }}
                     >
                       {ORDER_STATUS_LABELS[order.status] ?? order.status}
                     </span>
                   </div>
-                  <div className="mt-1 d-flex justify-content-between">
+                  <div className="mt-1 d-flex justify-content-between align-items-center gap-2">
                     <small className="text-muted">
                       {ORDER_TYPE_LABELS[order.type] ?? order.type}
                     </small>
-                    <small className="text-muted">{order.customerName || '—'}</small>
+                    <small className="text-muted text-truncate">{order.customerName || '—'}</small>
                   </div>
                 </div>
-                <div className="ms-2">
-                  <i className="bi bi-chevron-right text-muted"></i>
+                <div className="ms-2 text-muted">
+                  <i className="bi bi-chevron-right small"></i>
                 </div>
               </div>
             </Link>

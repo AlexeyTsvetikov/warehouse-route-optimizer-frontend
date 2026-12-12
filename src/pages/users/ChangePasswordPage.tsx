@@ -45,16 +45,22 @@ export function ChangePasswordPage() {
     }
   };
 
+  const [showOldPassword, setShowOldPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+
   return (
-    <div className={`container ${isTsd ? 'mt-3' : ''}`} style={{ maxWidth: '600px' }}>
+    <div className={`container ${isTsd ? 'mt-3' : 'py-3'}`} style={{ maxWidth: '560px' }}>
       <div className="card card-custom p-4">
-        <h1 className="text-center mb-4">
-          <i className="bi bi-key me-2"></i> Смена пароля
-        </h1>
+        <div className="pb-3 mb-4 border-bottom">
+          <h1 className="h4 mb-0 fw-bold text-dark">Смена пароля</h1>
+          <div className="text-muted small mt-2">
+            Укажите текущий пароль и задайте новый (минимум 6 символов)
+          </div>
+        </div>
 
         {errorMessage && (
-          <div className="alert alert-danger alert-dismissible fade show" role="alert">
-            <i className="bi bi-exclamation-triangle me-1"></i>
+          <div className="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+            <i className="bi bi-exclamation-triangle me-2"></i>
             {errorMessage}
             <button
               type="button"
@@ -67,43 +73,82 @@ export function ChangePasswordPage() {
 
         <form onSubmit={handleSubmit}>
           <div className="mb-3">
-            <label htmlFor="oldPassword" className="form-label">
-              Старый пароль
+            <label htmlFor="oldPassword" className="form-label fw-medium">
+              Старый пароль <span className="text-danger">*</span>
             </label>
-            <input
-              type="password"
-              id="oldPassword"
-              className="form-control"
-              value={oldPassword}
-              onChange={(e) => setOldPassword(e.target.value)}
-              required
-              disabled={loading}
-            />
+            <div className="input-group">
+              <input
+                type={showOldPassword ? 'text' : 'password'}
+                id="oldPassword"
+                className="form-control border-end-0"
+                placeholder="Введите текущий пароль"
+                value={oldPassword}
+                onChange={(e) => setOldPassword(e.target.value)}
+                required
+                disabled={loading}
+              />
+              <button
+                type="button"
+                className="btn bg-white border border-start-0 text-secondary px-3"
+                onClick={() => setShowOldPassword((prev) => !prev)}
+                tabIndex={-1}
+                disabled={loading}
+                title={showOldPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                aria-label={showOldPassword ? 'Скрыть пароль' : 'Показать пароль'}
+              >
+                <i className={`bi ${showOldPassword ? 'bi-eye-slash' : 'bi-eye'}`}></i>
+              </button>
+            </div>
           </div>
 
-          <div className="mb-3">
-            <label htmlFor="newPassword" className="form-label">
-              Новый пароль
+          <div className="mb-4 pb-4 border-bottom">
+            <label htmlFor="newPassword" className="form-label fw-medium">
+              Новый пароль <span className="text-danger">*</span>
             </label>
-            <input
-              type="password"
-              id="newPassword"
-              className="form-control"
-              minLength={6}
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              required
-              disabled={loading}
-            />
+            <div className="input-group">
+              <input
+                type={showNewPassword ? 'text' : 'password'}
+                id="newPassword"
+                className="form-control border-end-0"
+                placeholder="Минимум 6 символов"
+                minLength={6}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+                disabled={loading}
+              />
+              <button
+                type="button"
+                className="btn bg-white border border-start-0 text-secondary px-3"
+                onClick={() => setShowNewPassword((prev) => !prev)}
+                tabIndex={-1}
+                disabled={loading}
+                title={showNewPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                aria-label={showNewPassword ? 'Скрыть пароль' : 'Показать пароль'}
+              >
+                <i className={`bi ${showNewPassword ? 'bi-eye-slash' : 'bi-eye'}`}></i>
+              </button>
+            </div>
           </div>
 
-          <div className="d-flex gap-2">
-            <button type="submit" className="btn btn-primary flex-fill" disabled={loading}>
-              <i className="bi bi-check-lg me-1"></i> Сменить пароль
-            </button>
-            <Link to={cancelUrl} className="btn btn-outline-secondary flex-fill">
-              <i className="bi bi-x-lg me-1"></i> Отмена
+          <div className="d-flex flex-wrap align-items-stretch justify-content-end gap-2">
+            <Link
+              to={cancelUrl}
+              className="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2"
+              style={{ width: '150px' }}
+            >
+              <i className="bi bi-x-circle"></i>
+              <span>Отмена</span>
             </Link>
+            <button
+              type="submit"
+              className="btn btn-outline-success d-inline-flex align-items-center justify-content-center gap-2"
+              style={{ width: '150px' }}
+              disabled={loading}
+            >
+              <i className="bi bi-check-circle"></i>
+              <span>Сохранить</span>
+            </button>
           </div>
         </form>
       </div>

@@ -50,36 +50,44 @@ export function TsdRoutePage() {
       className="card card-custom"
       style={{ minHeight: '75vh', display: 'flex', flexDirection: 'column' }}
     >
-      <div className="p-3 border-bottom text-center">
-        <h5 className="mb-0 text-dark fw-bold">
-          <i className="bi bi-signpost-split me-2"></i> Маршрут
-        </h5>
+      <div className="p-3 border-bottom d-flex justify-content-between align-items-center gap-2">
+        <h1 className="h5 mb-0 text-dark fw-bold d-flex align-items-center gap-2">
+          <i className="bi bi-signpost-split text-success"></i>
+          <span>Маршрут</span>
+        </h1>
+
+        <Link
+          to="/tsd/tasks"
+          className="btn btn-outline-secondary btn-sm d-inline-flex align-items-center gap-1 px-3"
+        >
+          <i className="bi bi-arrow-left"></i>
+          <span>Назад</span>
+        </Link>
       </div>
 
       {loading ? (
-        <div className="p-5 text-center text-muted">Расчёт маршрута...</div>
+        <div className="p-5 text-center text-muted my-auto">Расчёт маршрута...</div>
       ) : errorMessage || !result ? (
         <div className="p-3">
-          <div className="alert alert-danger">{errorMessage || 'Данные маршрута недоступны'}</div>
-          <Link to="/tsd/tasks" className="btn btn-outline-secondary w-100">
-            <i className="bi bi-arrow-left me-1"></i> Назад к задачам
-          </Link>
+          <div className="alert alert-danger mb-0">
+            {errorMessage || 'Данные маршрута недоступны'}
+          </div>
         </div>
       ) : result.tspOrder.length === 0 ? (
         <div className="p-4 text-center text-muted my-auto">
-          <i className="bi bi-inbox" style={{ fontSize: '3.5rem' }}></i>
-          <p className="mt-2 mb-3">Нет назначенных или активных задач для построения маршрута</p>
-          <Link to="/tsd/tasks" className="btn btn-outline-secondary">
-            <i className="bi bi-arrow-left me-1"></i> Перейти к задачам
+          <i className="bi bi-inbox fs-1 d-block mb-2"></i>
+          <p className="mb-3">Нет назначенных или активных задач для построения маршрута</p>
+          <Link to="/tsd/tasks" className="btn btn-outline-secondary btn-sm px-3">
+            Перейти к задачам
           </Link>
         </div>
       ) : (
         <>
-          <div className="p-3 border-bottom bg-light">
-            <div className="row text-center">
+          <div className="p-3 border-bottom bg-light-subtle">
+            <div className="row text-center g-2">
               <div className="col-4">
                 <small className="text-muted d-block">Стандартный (FIFO)</small>
-                <strong>{result.fifoDistance} м</strong>
+                <strong className="text-dark">{result.fifoDistance} м</strong>
               </div>
               <div className="col-4">
                 <small className="text-muted d-block">Оптимизированный</small>
@@ -97,17 +105,23 @@ export function TsdRoutePage() {
           <div className="p-3 overflow-auto" style={{ flex: 1 }}>
             <div className="row g-2">
               <div className="col-6">
-                <h6 className="text-muted mb-2 small fw-bold">Стандартный порядок (FIFO)</h6>
+                <h2 className="text-muted mb-2 small fw-bold">Стандартный (FIFO)</h2>
                 <div className="d-flex flex-column gap-2">
                   {result.fifoOrder.map((task, idx) => (
                     <Link
                       key={task.id}
                       to={`/tsd/tasks/${task.id}`}
-                      className="d-flex align-items-center gap-2 p-2 bg-light rounded text-decoration-none text-dark"
+                      state={{ from: '/tsd/tasks/route' }}
+                      className="d-flex align-items-center gap-2 p-2 bg-white border rounded-3 shadow-sm text-decoration-none text-dark"
                     >
-                      <span className="badge bg-secondary rounded-pill">{idx + 1}</span>
-                      <div className="overflow-hidden">
-                        <strong className="d-block text-truncate">
+                      <span
+                        className="badge bg-secondary rounded-pill d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                        style={{ minWidth: '24px', height: '24px' }}
+                      >
+                        {idx + 1}
+                      </span>
+                      <div className="overflow-hidden min-w-0">
+                        <strong className="d-block text-truncate small">
                           {task.sourceLocationCode || task.targetLocationCode || '—'}
                         </strong>
                         <small className="text-muted d-block text-truncate">
@@ -120,17 +134,23 @@ export function TsdRoutePage() {
               </div>
 
               <div className="col-6">
-                <h6 className="text-success mb-2 small fw-bold">Оптимизированный порядок</h6>
+                <h2 className="text-success mb-2 small fw-bold">Оптимизированный</h2>
                 <div className="d-flex flex-column gap-2">
                   {result.tspOrder.map((task, idx) => (
                     <Link
                       key={task.id}
                       to={`/tsd/tasks/${task.id}`}
-                      className="d-flex align-items-center gap-2 p-2 bg-light rounded text-decoration-none text-dark"
+                      state={{ from: '/tsd/tasks/route' }}
+                      className="d-flex align-items-center gap-2 p-2 bg-white border border-success-subtle rounded-3 shadow-sm text-decoration-none text-dark"
                     >
-                      <span className="badge bg-success rounded-pill">{idx + 1}</span>
-                      <div className="overflow-hidden">
-                        <strong className="d-block text-truncate">
+                      <span
+                        className="badge bg-success rounded-pill d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                        style={{ minWidth: '24px', height: '24px' }}
+                      >
+                        {idx + 1}
+                      </span>
+                      <div className="overflow-hidden min-w-0">
+                        <strong className="d-block text-truncate small">
                           {task.sourceLocationCode || task.targetLocationCode || '—'}
                         </strong>
                         <small className="text-muted d-block text-truncate">
@@ -142,12 +162,6 @@ export function TsdRoutePage() {
                 </div>
               </div>
             </div>
-          </div>
-
-          <div className="p-3 border-top">
-            <Link to="/tsd/tasks" className="btn btn-outline-secondary w-100">
-              <i className="bi bi-arrow-left me-1"></i> Назад к задачам
-            </Link>
           </div>
         </>
       )}

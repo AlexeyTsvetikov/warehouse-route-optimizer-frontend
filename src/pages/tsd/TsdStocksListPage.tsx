@@ -1,82 +1,53 @@
-import { useEffect, useState } from 'react';
-import { stockService } from '../../services/stockService';
-import { locationService } from '../../services/locationService';
-import { useFilteredList } from '../../hooks/useFilteredList';
+import { useStocksList } from '../../hooks/useStocksList';
 import { Pagination } from '../../components/Pagination';
-import type { StockResponse } from '../../types/product';
-import type { LocationResponse } from '../../types/location';
+import { LOCATION_TYPE_LABELS } from '../../types/location';
 
 export function TsdStocksListPage() {
   const {
+    stocks,
+    locations,
+    totalPages,
+    loading,
+    error: errorMessage,
+    hasActiveFilters,
     currentPage,
-    appliedSearch,
     appliedFilter,
     searchInput,
     setSearchInput,
-    updateUrlParams,
+    handlePageChange,
     handleSearchSubmit,
     handleFilterChange,
     handleReset,
-  } = useFilteredList('location');
+  } = useStocksList({ pageSize: 20 });
 
-  const [stocks, setStocks] = useState<StockResponse[]>([]);
-  const [locations, setLocations] = useState<LocationResponse[]>([]);
-  const [totalPages, setTotalPages] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    locationService
-      .getAll(1, 100, 'code', 'ASC')
-      .then((data) => setLocations(data.content))
-      .catch(() => setLocations([]));
-  }, []);
-
-  useEffect(() => {
-    let isCancelled = false;
-
-    const fetchStocks = async () => {
-      setLoading(true);
-      setErrorMessage(null);
-      try {
-        const data = await stockService.getAll(currentPage, 20, appliedSearch, appliedFilter);
-        if (isCancelled) return;
-
-        if (data.content.length === 0 && currentPage > 1 && data.page.totalPages > 0) {
-          updateUrlParams(data.page.totalPages, appliedSearch, appliedFilter);
-          return;
-        }
-
-        setStocks(data.content);
-        setTotalPages(data.page.totalPages);
-      } catch {
-        if (!isCancelled) {
-          setErrorMessage('Не удалось загрузить список запасов');
-        }
-      } finally {
-        if (!isCancelled) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void fetchStocks();
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [currentPage, appliedSearch, appliedFilter, updateUrlParams]);
+  const locationTypeByCode = Object.fromEntries(
+    locations.map((loc) => [loc.code, LOCATION_TYPE_LABELS[loc.type] ?? loc.type])
+  );
 
   return (
     <div
       className="card card-custom"
       style={{ minHeight: '75vh', display: 'flex', flexDirection: 'column' }}
     >
-      <div className="p-3 border-bottom text-center">
-        <h5 className="mb-0 text-dark fw-bold">Запасы</h5>
+      <div className="p-3 border-bottom d-flex justify-content-between align-items-center">
+        <h1 className="h5 mb-0 text-dark fw-bold d-flex align-items-center gap-2">
+          <i className="bi-table text-success"></i>
+          <span>Запасы</span>
+        </h1>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={handleReset}
+            className="btn btn-sm btn-light border text-secondary d-inline-flex align-items-center gap-1"
+            disabled={loading}
+          >
+            <i className="bi bi-arrow-counterclockwise"></i>
+            <span>Сбросить фильтры</span>
+          </button>
+        )}
       </div>
 
-      <div className="p-3 border-bottom">
+      <div className="p-3 border-bottom bg-light-subtle">
         {errorMessage && <div className="alert alert-danger py-2 mb-2">{errorMessage}</div>}
 
         <select
@@ -94,27 +65,25 @@ export function TsdStocksListPage() {
           ))}
         </select>
 
-        <form onSubmit={handleSearchSubmit} className="d-flex gap-2">
-          <input
-            type="text"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            className="form-control"
-            placeholder="Поиск по SKU..."
-            aria-label="Поиск по артикулу"
-          />
-          <button type="submit" className="btn btn-primary" disabled={loading} title="Найти">
-            <i className="bi bi-search"></i>
-          </button>
-          <button
-            type="button"
-            onClick={handleReset}
-            className="btn btn-outline-secondary"
-            disabled={loading}
-            title="Сбросить"
-          >
-            <i className="bi bi-arrow-repeat"></i>
-          </button>
+        <form onSubmit={handleSearchSubmit}>
+          <div className="input-group">
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              className="form-control"
+              placeholder="Поиск по артикулу (SKU)..."
+              aria-label="Поиск по артикулу"
+            />
+            <button
+              type="submit"
+              className="btn btn-light border text-secondary px-3"
+              disabled={loading}
+              title="Найти"
+            >
+              <i className="bi bi-search"></i>
+            </button>
+          </div>
         </form>
       </div>
 
@@ -123,45 +92,59 @@ export function TsdStocksListPage() {
           <div className="text-center text-muted py-5">Загрузка...</div>
         ) : stocks.length === 0 ? (
           <div className="text-center text-muted py-5">
-            <i className="bi bi-inbox" style={{ fontSize: '4rem' }}></i>
-            <p className="mt-2">Ничего не найдено</p>
+            <i className="bi bi-inbox fs-1 d-block mb-2"></i>
+            <div>Ничего не найдено</div>
           </div>
         ) : (
           stocks.map((s) => (
-            <div
-              key={s.id}
-              className="list-group-item mb-2 rounded p-3 shadow-sm border-0"
-              style={{ background: '#fff' }}
-            >
+            <div key={s.id} className="mb-2 rounded-3 p-3 border shadow-sm bg-white">
               <div className="d-flex align-items-center">
-                <div className="bg-light rounded p-2 me-3">
-                  <i className="bi bi-box-seam text-secondary" style={{ fontSize: '1.5rem' }}></i>
+                <div className="bg-light rounded-2 p-2 me-3 text-secondary">
+                  <i className="bi bi-box-seam fs-4"></i>
                 </div>
 
-                <div className="flex-grow-1">
-                  <div className="d-flex justify-content-between align-items-start">
-                    <div>
-                      <strong className="text-dark d-block">{s.productSku}</strong>
-                      <small className="text-muted">
-                        <i className="bi bi-geo-alt me-1"></i>
-                        {s.locationCode}
+                <div className="flex-grow-1 min-w-0">
+                  <div className="d-flex justify-content-between align-items-start gap-2">
+                    <div className="min-w-0">
+                      <strong className="text-dark d-block text-truncate">{s.productSku}</strong>
+                      <small className="text-muted d-flex align-items-center gap-1 mt-1 text-truncate">
+                        <i className="bi bi-geo-alt flex-shrink-0"></i>
+                        <span className="text-truncate">
+                          {s.locationCode}
+                          {locationTypeByCode[s.locationCode]
+                            ? ` • ${locationTypeByCode[s.locationCode]}`
+                            : ''}
+                        </span>
                       </small>
                     </div>
 
-                    <div className="text-end">
+                    <div className="text-end text-nowrap">
                       <div className="lh-1">
-                        <span className="fs-5 fw-bold text-dark">{s.quantity}</span>
+                        <span className="fs-6 fw-bold text-dark">{s.quantity}</span>
                         <small className="text-muted ms-1">шт.</small>
                       </div>
-                      <div className="mt-1" style={{ fontSize: '0.75rem' }}>
-                        <span className="text-secondary">
-                          Доступно:{' '}
-                          <span className="fw-bold text-success">{s.availableQuantity}</span>
+                      <small className="text-muted d-block mt-1">
+                        Резерв:{' '}
+                        <span
+                          className={
+                            s.reservedQuantity > 0
+                              ? 'text-warning-emphasis fw-semibold'
+                              : 'text-muted'
+                          }
+                        >
+                          {s.reservedQuantity}
+                        </span>{' '}
+                        •{' '}
+                        <span
+                          className={
+                            s.availableQuantity > 0
+                              ? 'text-success fw-semibold'
+                              : 'text-danger fw-semibold'
+                          }
+                        >
+                          Доступно: {s.availableQuantity}
                         </span>
-                        <span className="text-secondary ms-1">
-                          | Резерв: <span>{s.reservedQuantity}</span>
-                        </span>
-                      </div>
+                      </small>
                     </div>
                   </div>
                 </div>
@@ -176,7 +159,7 @@ export function TsdStocksListPage() {
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}
-            onPageChange={(page) => updateUrlParams(page, appliedSearch, appliedFilter)}
+            onPageChange={handlePageChange}
             disabled={loading}
           />
         </div>

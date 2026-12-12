@@ -1,108 +1,50 @@
-import { useEffect, useState, useCallback, type SyntheticEvent } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { stockService } from '../../services/stockService';
-import { locationService } from '../../services/locationService';
+import { useStocksList } from '../../hooks/useStocksList';
+import { SortableHeader } from '../../components/SortableHeader';
 import { Pagination } from '../../components/Pagination';
 import { formatDateTime } from '../orders/OrdersListPage';
-import type { StockResponse } from '../../types/product';
-import type { LocationResponse } from '../../types/location';
 
 export function StocksListPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
-
-  const currentPage = Number(searchParams.get('page')) || 1;
-  const appliedSearch = searchParams.get('search') || '';
-  const appliedLocation = searchParams.get('location') || '';
-
-  const [stocks, setStocks] = useState<StockResponse[]>([]);
-  const [locations, setLocations] = useState<LocationResponse[]>([]);
-  const [searchInput, setSearchInput] = useState(appliedSearch);
-  const [totalPages, setTotalPages] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  const updateUrlParams = useCallback(
-    (page: number, search: string, location: string) => {
-      const params: Record<string, string> = {};
-      if (page > 1) params.page = String(page);
-      if (search.trim()) params.search = search.trim();
-      if (location.trim()) params.location = location.trim();
-      setSearchParams(params);
-    },
-    [setSearchParams]
-  );
-
-  useEffect(() => {
-    locationService
-      .getAll(1, 100, 'code', 'ASC')
-      .then((data) => setLocations(data.content))
-      .catch(() => setLocations([]));
-  }, []);
-
-  useEffect(() => {
-    let isCancelled = false;
-    setSearchInput(appliedSearch);
-
-    const fetchStocks = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await stockService.getAll(currentPage, 10, appliedSearch, appliedLocation);
-        if (isCancelled) return;
-
-        if (data.content.length === 0 && currentPage > 1 && data.page.totalPages > 0) {
-          updateUrlParams(data.page.totalPages, appliedSearch, appliedLocation);
-          return;
-        }
-
-        setStocks(data.content);
-        setTotalPages(data.page.totalPages);
-      } catch {
-        if (!isCancelled) {
-          setError('Не удалось загрузить список запасов');
-        }
-      } finally {
-        if (!isCancelled) {
-          setLoading(false);
-        }
-      }
-    };
-
-    void fetchStocks();
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [currentPage, appliedSearch, appliedLocation, updateUrlParams]);
-
-  const handleSearchSubmit = (e: SyntheticEvent) => {
-    e.preventDefault();
-    updateUrlParams(1, searchInput, appliedLocation);
-  };
-
-  const handleLocationChange = (newLocation: string) => {
-    updateUrlParams(1, appliedSearch, newLocation);
-  };
-
-  const handleReset = () => {
-    setSearchInput('');
-    setSearchParams({});
-  };
+  const {
+    stocks,
+    locations,
+    totalPages,
+    loading,
+    error,
+    hasActiveFilters,
+    currentPage,
+    appliedFilter: appliedLocation,
+    appliedSort,
+    appliedOrder,
+    searchInput,
+    setSearchInput,
+    handlePageChange,
+    handleSearchSubmit,
+    handleFilterChange: handleLocationChange,
+    handleSort,
+    handleReset,
+  } = useStocksList({
+    pageSize: 10,
+    defaultSortField: 'id',
+    defaultSortOrder: 'ASC',
+  });
 
   return (
-    <div className="container">
+    <div className="container py-3">
       <div className="card card-custom p-4">
-        <h1 className="text-center mb-4">
-          <i className="bi bi-grid-3x2 me-2"></i> Запасы
-        </h1>
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom">
+          <h1 className="h4 mb-0 fw-bold d-flex align-items-center gap-2">
+            <i className="bi bi-table text-success fs-5"></i>
+            <span>Запасы</span>
+          </h1>
+        </div>
 
-        {error && <div className="alert alert-danger">{error}</div>}
+        {error && <div className="alert alert-danger mb-3">{error}</div>}
 
-        <div className="row g-2 mb-4 align-items-center">
-          <div className="col-12 col-md-3">
+        <div className="row g-2 mb-4 align-items-stretch">
+          <div className="col-12 col-md-4 col-lg-3">
             <select
               aria-label="Фильтр по локации"
-              className="form-select"
+              className="form-select h-100"
               value={appliedLocation}
               onChange={(e) => handleLocationChange(e.target.value)}
               disabled={loading}
@@ -117,77 +59,143 @@ export function StocksListPage() {
           </div>
 
           <div className="col-12 col-md">
-            <form onSubmit={handleSearchSubmit} className="d-flex gap-2">
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                className="form-control"
-                placeholder="Поиск по SKU..."
-                aria-label="Поиск по артикулу"
-              />
-              <button type="submit" className="btn btn-primary" title="Найти" disabled={loading}>
-                <i className="bi bi-search"></i>
-              </button>
-              <button
-                type="button"
-                onClick={handleReset}
-                className="btn btn-outline-secondary"
-                title="Сбросить"
-                disabled={loading}
-              >
-                <i className="bi bi-arrow-repeat"></i>
-              </button>
+            <form onSubmit={handleSearchSubmit} className="d-flex gap-2 h-100">
+              <div className="input-group">
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  className="form-control"
+                  placeholder="Поиск по артикулу..."
+                  aria-label="Поиск по артикулу"
+                />
+                <button
+                  type="submit"
+                  className="btn btn-light border text-secondary px-3"
+                  title="Найти"
+                  disabled={loading}
+                >
+                  <i className="bi bi-search"></i>
+                </button>
+              </div>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="btn btn-light border text-secondary text-nowrap d-inline-flex align-items-center gap-2 px-3"
+                  disabled={loading}
+                >
+                  <i className="bi bi-arrow-counterclockwise"></i>
+                  <span>Сбросить фильтры</span>
+                </button>
+              )}
             </form>
           </div>
         </div>
 
         <div className="table-responsive">
-          <table className="table table-hover align-middle">
+          <table className="table table-hover align-middle mb-3">
             <thead className="table-light">
-              <tr style={{ backgroundColor: '#e8f5e9' }}>
-                <th>
-                  <i className="bi bi-upc-scan me-1"></i> SKU
+              <tr>
+                <SortableHeader
+                  label="Артикул"
+                  field="product.sku"
+                  currentSort={appliedSort}
+                  currentOrder={appliedOrder}
+                  onSort={handleSort}
+                  style={{ width: '18%' }}
+                />
+                <SortableHeader
+                  label="Локация"
+                  field="location.code"
+                  currentSort={appliedSort}
+                  currentOrder={appliedOrder}
+                  onSort={handleSort}
+                  style={{ width: '16%' }}
+                />
+                <SortableHeader
+                  label="Количество"
+                  field="quantity"
+                  currentSort={appliedSort}
+                  currentOrder={appliedOrder}
+                  onSort={handleSort}
+                  className="text-end"
+                  style={{ width: '15%' }}
+                />
+                <SortableHeader
+                  label="Резерв"
+                  field="reservedQuantity"
+                  currentSort={appliedSort}
+                  currentOrder={appliedOrder}
+                  onSort={handleSort}
+                  className="text-end"
+                  style={{ width: '14%' }}
+                />
+                <th className="text-end" style={{ width: '15%' }}>
+                  Доступно
                 </th>
-                <th>
-                  <i className="bi bi-geo-alt me-1"></i> Локация
-                </th>
-                <th>
-                  <i className="bi bi-123 me-1"></i> Количество
-                </th>
-                <th>
-                  <i className="bi bi-lock me-1"></i> Резерв
-                </th>
-                <th>
-                  <i className="bi bi-check-circle me-1"></i> Доступно
-                </th>
-                <th>
-                  <i className="bi bi-calendar-date me-1"></i> Дата поступления
-                </th>
+                <SortableHeader
+                  label="Дата поступления"
+                  field="inboundDate"
+                  currentSort={appliedSort}
+                  currentOrder={appliedOrder}
+                  onSort={handleSort}
+                  className="text-end"
+                  style={{ width: '22%' }}
+                />
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan={6} className="text-center py-4 text-muted">
-                    Загрузка...
-                  </td>
-                </tr>
+                Array.from({ length: 8 }).map((_, idx) => (
+                  <tr key={idx} className="placeholder-glow">
+                    <td>
+                      <span className="placeholder col-8 rounded"></span>
+                    </td>
+                    <td>
+                      <span className="placeholder col-7 rounded"></span>
+                    </td>
+                    <td className="text-end">
+                      <span className="placeholder col-5 rounded"></span>
+                    </td>
+                    <td className="text-end">
+                      <span className="placeholder col-4 rounded"></span>
+                    </td>
+                    <td className="text-end">
+                      <span className="placeholder col-5 rounded"></span>
+                    </td>
+                    <td className="text-end">
+                      <span className="placeholder col-6 rounded"></span>
+                    </td>
+                  </tr>
+                ))
               ) : stocks.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="text-center text-muted py-4">
-                    <i className="bi bi-inbox me-1"></i> Запасы не найдены
+                  <td colSpan={6} className="text-center py-5 text-muted">
+                    <i className="bi bi-inbox fs-2 d-block mb-2"></i>
+                    Запасы не найдены
                   </td>
                 </tr>
               ) : (
                 stocks.map((s) => (
                   <tr key={s.id}>
-                    <td className="fw-bold">{s.productSku}</td>
-                    <td>{s.locationCode}</td>
-                    <td>{s.quantity}</td>
-                    <td>{s.reservedQuantity}</td>
-                    <td>{s.availableQuantity}</td>
-                    <td>{s.inboundDate ? formatDateTime(s.inboundDate) : '—'}</td>
+                    <td className="fw-bold text-dark">{s.productSku}</td>
+                    <td className="fw-medium text-dark">{s.locationCode}</td>
+                    <td className="text-end">{s.quantity}</td>
+                    <td
+                      className={`text-end ${
+                        s.reservedQuantity > 0
+                          ? 'fw-medium text-warning-emphasis'
+                          : 'text-secondary'
+                      }`}
+                    >
+                      {s.reservedQuantity}
+                    </td>
+                    <td className="text-end fw-semibold text-success">{s.availableQuantity}</td>
+                    <td className="text-end text-secondary small">
+                      {s.inboundDate ? formatDateTime(s.inboundDate) : '—'}
+                    </td>
                   </tr>
                 ))
               )}
@@ -198,7 +206,7 @@ export function StocksListPage() {
         <Pagination
           currentPage={currentPage}
           totalPages={totalPages}
-          onPageChange={(page) => updateUrlParams(page, appliedSearch, appliedLocation)}
+          onPageChange={handlePageChange}
           disabled={loading}
         />
       </div>

@@ -36,7 +36,6 @@ export function ProductFormPage({ user }: ProductFormPageProps) {
 
   const canManage = canManageCatalog(user);
 
-  // Загрузка списка категорий
   useEffect(() => {
     categoryService
       .getAll(1, 100, 'name', 'ASC')
@@ -49,7 +48,6 @@ export function ProductFormPage({ user }: ProductFormPageProps) {
       .catch(() => setCategories([]));
   }, [isEdit]);
 
-  // Загрузка товара при редактировании
   useEffect(() => {
     if (isEdit && id) {
       setLoading(true);
@@ -127,16 +125,18 @@ export function ProductFormPage({ user }: ProductFormPageProps) {
   };
 
   return (
-    <div className="container" style={{ maxWidth: '700px' }}>
+    <div className="container py-3" style={{ maxWidth: '760px' }}>
       <div className="card card-custom p-4">
-        <h1 className="text-center mb-4">
-          <i className={`bi ${isEdit ? 'bi-pencil-square' : 'bi-plus-circle'} me-2`}></i>
-          {isEdit ? 'Редактировать товар' : 'Создать товар'}
-        </h1>
+        <div className="pb-3 mb-4 border-bottom">
+          <h1 className="h4 mb-0 fw-bold text-dark">
+            {isEdit ? 'Редактирование товара' : 'Новый товар'}
+          </h1>
+          {isEdit && sku && <div className="text-muted small mt-2">Артикул: {sku}</div>}
+        </div>
 
         {errorMessage && (
-          <div className="alert alert-danger alert-dismissible fade show" role="alert">
-            <i className="bi bi-exclamation-triangle me-1"></i>
+          <div className="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+            <i className="bi bi-exclamation-triangle me-2"></i>
             {errorMessage}
             <button
               type="button"
@@ -148,168 +148,196 @@ export function ProductFormPage({ user }: ProductFormPageProps) {
         )}
 
         <form onSubmit={handleSubmit}>
-          <div className="mb-3">
-            <label className="form-label" htmlFor="sku">
-              <i className="bi bi-upc-scan me-1"></i> SKU
-            </label>
-            <input
-              type="text"
-              id="sku"
-              className="form-control"
-              maxLength={100}
-              value={sku}
-              onChange={(e) => setSku(e.target.value)}
-              required
-              disabled={loading}
-              aria-label="SKU товара"
-            />
+          <div className="row g-3 mb-3">
+            <div className="col-12 col-md-5">
+              <label className="form-label fw-medium" htmlFor="sku">
+                Артикул (SKU) <span className="text-danger">*</span>
+              </label>
+              <input
+                type="text"
+                id="sku"
+                className="form-control"
+                placeholder="Например, BRP-CVR-035"
+                maxLength={100}
+                value={sku}
+                onChange={(e) => setSku(e.target.value)}
+                required
+                disabled={loading}
+              />
+            </div>
+
+            <div className="col-12 col-md-7">
+              <label className="form-label fw-medium" htmlFor="categoryName">
+                Категория <span className="text-danger">*</span>
+              </label>
+              <select
+                id="categoryName"
+                className="form-select"
+                value={categoryName}
+                onChange={(e) => setCategoryName(e.target.value)}
+                required
+                disabled={loading}
+              >
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.name}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           <div className="mb-3">
-            <label className="form-label" htmlFor="name">
-              <i className="bi bi-tag me-1"></i> Название
+            <label className="form-label fw-medium" htmlFor="name">
+              Наименование <span className="text-danger">*</span>
             </label>
             <input
               type="text"
               id="name"
               className="form-control"
+              placeholder="Название товара"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
               disabled={loading}
-              aria-label="Название товара"
             />
           </div>
 
-          <div className="mb-3">
-            <label className="form-label" htmlFor="categoryName">
-              <i className="bi bi-folder me-1"></i> Категория
-            </label>
-            <select
-              id="categoryName"
-              className="form-select"
-              value={categoryName}
-              onChange={(e) => setCategoryName(e.target.value)}
-              required
-              disabled={loading}
-              aria-label="Категория товара"
-            >
-              {categories.map((cat) => (
-                <option key={cat.id} value={cat.name}>
-                  {cat.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="mb-3">
-            <label className="form-label" htmlFor="description">
-              <i className="bi bi-file-text me-1"></i> Описание
+          <div className="mb-4">
+            <label className="form-label fw-medium" htmlFor="description">
+              Описание
             </label>
             <textarea
               id="description"
               className="form-control"
               rows={3}
               maxLength={1000}
+              placeholder="Краткие характеристики или примечание..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               disabled={loading}
-              aria-label="Описание товара"
             ></textarea>
           </div>
 
-          <div className="row">
-            <div className="col-md-6 mb-3">
-              <label className="form-label" htmlFor="weight">
-                <i className="bi bi-balance me-1"></i> Вес (кг)
+          <div className="row g-3 pb-4 mb-4 border-bottom">
+            <div className="col-6 col-md-3">
+              <label className="form-label fw-medium" htmlFor="weight">
+                Вес
               </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0.01"
-                id="weight"
-                className="form-control"
-                value={weight}
-                onChange={(e) => setWeight(e.target.value)}
-                disabled={loading}
-                aria-label="Вес товара в килограммах"
-              />
+              <div className="input-group">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  id="weight"
+                  className="form-control"
+                  placeholder="0.00"
+                  value={weight}
+                  onChange={(e) => setWeight(e.target.value)}
+                  disabled={loading}
+                />
+                <span className="input-group-text bg-light text-muted">кг</span>
+              </div>
+            </div>
+
+            <div className="col-6 col-md-3">
+              <label className="form-label fw-medium" htmlFor="width">
+                Ширина
+              </label>
+              <div className="input-group">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  id="width"
+                  className="form-control"
+                  placeholder="0"
+                  value={width}
+                  onChange={(e) => setWidth(e.target.value)}
+                  disabled={loading}
+                />
+                <span className="input-group-text bg-light text-muted">см</span>
+              </div>
+            </div>
+
+            <div className="col-6 col-md-3">
+              <label className="form-label fw-medium" htmlFor="depth">
+                Глубина
+              </label>
+              <div className="input-group">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  id="depth"
+                  className="form-control"
+                  placeholder="0"
+                  value={depth}
+                  onChange={(e) => setDepth(e.target.value)}
+                  disabled={loading}
+                />
+                <span className="input-group-text bg-light text-muted">см</span>
+              </div>
+            </div>
+
+            <div className="col-6 col-md-3">
+              <label className="form-label fw-medium" htmlFor="height">
+                Высота
+              </label>
+              <div className="input-group">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  id="height"
+                  className="form-control"
+                  placeholder="0"
+                  value={height}
+                  onChange={(e) => setHeight(e.target.value)}
+                  disabled={loading}
+                />
+                <span className="input-group-text bg-light text-muted">см</span>
+              </div>
             </div>
           </div>
 
-          <div className="row">
-            <div className="col-md-4 mb-3">
-              <label className="form-label" htmlFor="width">
-                <i className="bi bi-aspect-ratio me-1"></i> Ширина
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0.01"
-                id="width"
-                className="form-control"
-                value={width}
-                onChange={(e) => setWidth(e.target.value)}
-                disabled={loading}
-                aria-label="Ширина товара в сантиметрах"
-              />
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              {isEdit && canManage && (
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  className="btn btn-outline-danger d-inline-flex align-items-center justify-content-center gap-2 px-3"
+                  style={{ minWidth: '150px' }}
+                  disabled={loading}
+                >
+                  <i className="bi bi-trash"></i>
+                  <span>Удалить товар</span>
+                </button>
+              )}
             </div>
-            <div className="col-md-4 mb-3">
-              <label className="form-label" htmlFor="height">
-                <i className="bi bi-aspect-ratio me-1"></i> Высота
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0.01"
-                id="height"
-                className="form-control"
-                value={height}
-                onChange={(e) => setHeight(e.target.value)}
-                disabled={loading}
-                aria-label="Высота товара в сантиметрах"
-              />
-            </div>
-            <div className="col-md-4 mb-3">
-              <label className="form-label" htmlFor="depth">
-                <i className="bi bi-aspect-ratio me-1"></i> Глубина
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0.01"
-                id="depth"
-                className="form-control"
-                value={depth}
-                onChange={(e) => setDepth(e.target.value)}
-                disabled={loading}
-                aria-label="Глубина товара в сантиметрах"
-              />
-            </div>
-          </div>
 
-          <div className="d-flex gap-2 mb-3">
-            <button type="submit" className="btn btn-primary flex-fill" disabled={loading}>
-              <i className="bi bi-check-lg me-1"></i> Сохранить
-            </button>
-            <Link to={backUrl} className="btn btn-outline-secondary flex-fill">
-              <i className="bi bi-x-lg me-1"></i> Отмена
-            </Link>
+            <div className="d-flex flex-wrap align-items-stretch gap-2 ms-auto">
+              <Link
+                to={backUrl}
+                className="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2"
+                style={{ width: '150px' }}
+              >
+                <i className="bi bi-x-circle"></i>
+                <span>Отмена</span>
+              </Link>
+              <button
+                type="submit"
+                className="btn btn-outline-success d-inline-flex align-items-center justify-content-center gap-2"
+                style={{ width: '150px' }}
+                disabled={loading}
+              >
+                <i className="bi bi-check-circle"></i>
+                <span>{isEdit ? 'Сохранить' : 'Создать'}</span>
+              </button>
+            </div>
           </div>
         </form>
-
-        {canManage && isEdit && (
-          <div className="mt-4">
-            <button
-              type="button"
-              onClick={handleDelete}
-              className="btn btn-danger w-100"
-              disabled={loading}
-            >
-              <i className="bi bi-trash3 me-1"></i> Удалить товар
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );

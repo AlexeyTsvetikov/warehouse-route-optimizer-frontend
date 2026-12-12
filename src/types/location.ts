@@ -1,10 +1,10 @@
 export type LocationType = 'RECEIVING' | 'BULK' | 'PICKING' | 'DISPATCH';
 
 export const LOCATION_TYPE_LABELS: Record<LocationType, string> = {
-  RECEIVING: 'Зона приёмки (RECEIVING)',
-  BULK: 'Хранение паллет / Резерв (BULK)',
-  PICKING: 'Штучный отбор / Активная зона (PICKING)',
-  DISPATCH: 'Зона отгрузки (DISPATCH)',
+  RECEIVING: 'Зона приёмки',
+  BULK: 'Паллетное хранение',
+  PICKING: 'Зона отбора',
+  DISPATCH: 'Зона отгрузки',
 };
 
 export interface LocationRequest {

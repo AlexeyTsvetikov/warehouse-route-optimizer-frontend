@@ -77,16 +77,20 @@ export function OrderFormPage() {
   };
 
   return (
-    <div className="container" style={{ maxWidth: '700px' }}>
+    <div className="container py-3" style={{ maxWidth: '760px' }}>
       <div className="card card-custom p-4">
-        <h1 className="text-center mb-4">
-          <i className={`bi ${isEdit ? 'bi-pencil-square' : 'bi-plus-circle'} me-2`}></i>
-          {isEdit ? 'Редактировать заказ' : 'Создать заказ'}
-        </h1>
+        <div className="pb-3 mb-4 border-bottom">
+          <h1 className="h4 mb-0 fw-bold text-dark">
+            {isEdit ? 'Редактирование заказа' : 'Новый заказ'}
+          </h1>
+          {isEdit && orderNumber && (
+            <div className="text-muted small mt-2">Номер: {orderNumber}</div>
+          )}
+        </div>
 
         {errorMessage && (
-          <div className="alert alert-danger alert-dismissible fade show" role="alert">
-            <i className="bi bi-exclamation-triangle me-1"></i>
+          <div className="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+            <i className="bi bi-exclamation-triangle me-2"></i>
             {errorMessage}
             <button
               type="button"
@@ -98,100 +102,117 @@ export function OrderFormPage() {
         )}
 
         <form onSubmit={handleSubmit}>
-          <div className="mb-3">
-            <label className="form-label" htmlFor="type">
-              <i className="bi bi-tag me-1"></i> Тип заказа
-            </label>
-            <select
-              id="type"
-              className="form-select"
-              value={type}
-              onChange={(e) => setType(e.target.value as OrderType)}
-              required
-              disabled={loading}
-              aria-label="Тип заказа"
+          <div className="row g-3 mb-3">
+            <div className="col-12 col-md-7">
+              <label className="form-label fw-medium" htmlFor="type">
+                Тип заказа <span className="text-danger">*</span>
+              </label>
+              <select
+                id="type"
+                className="form-select"
+                value={type}
+                onChange={(e) => setType(e.target.value as OrderType)}
+                required
+                disabled={loading}
+              >
+                {ORDER_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {ORDER_TYPE_LABELS[t]}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="col-12 col-md-5">
+              <label className="form-label fw-medium" htmlFor="priority">
+                Приоритет (1–3)
+              </label>
+              <input
+                type="number"
+                id="priority"
+                className="form-control"
+                placeholder="2"
+                min={1}
+                max={3}
+                value={priority}
+                onChange={(e) => setPriority(e.target.value)}
+                disabled={loading}
+              />
+            </div>
+          </div>
+
+          <div className="row g-3 mb-3">
+            <div className="col-12 col-md-6">
+              <label className="form-label fw-medium" htmlFor="customerName">
+                Клиент
+              </label>
+              <input
+                type="text"
+                id="customerName"
+                className="form-control"
+                placeholder="Наименование контрагента"
+                maxLength={100}
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+                disabled={loading}
+              />
+            </div>
+
+            <div className="col-12 col-md-6">
+              <label className="form-label fw-medium" htmlFor="destinationRegion">
+                Регион доставки <span className="text-danger">*</span>
+              </label>
+              <input
+                type="text"
+                id="destinationRegion"
+                className="form-control"
+                placeholder="Например, Санкт-Петербург"
+                maxLength={100}
+                value={destinationRegion}
+                onChange={(e) => setDestinationRegion(e.target.value)}
+                required
+                disabled={loading}
+              />
+            </div>
+          </div>
+
+          <div className="mb-4 pb-4 border-bottom">
+            <div className="row g-3">
+              <div className="col-12 col-md-6">
+                <label className="form-label fw-medium" htmlFor="plannedDeparture">
+                  Плановая отгрузка <span className="text-danger">*</span>
+                </label>
+                <input
+                  type="datetime-local"
+                  id="plannedDeparture"
+                  className="form-control"
+                  value={plannedDeparture}
+                  onChange={(e) => setPlannedDeparture(e.target.value)}
+                  required
+                  disabled={loading}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="d-flex flex-wrap align-items-stretch justify-content-end gap-2">
+            <Link
+              to={backUrl}
+              className="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2"
+              style={{ width: '150px' }}
             >
-              {ORDER_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {ORDER_TYPE_LABELS[t]} ({t})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="mb-3">
-            <label className="form-label" htmlFor="customerName">
-              <i className="bi bi-person me-1"></i> Клиент (опционально)
-            </label>
-            <input
-              type="text"
-              id="customerName"
-              className="form-control"
-              maxLength={100}
-              value={customerName}
-              onChange={(e) => setCustomerName(e.target.value)}
-              disabled={loading}
-              aria-label="Имя клиента"
-            />
-          </div>
-
-          <div className="mb-3">
-            <label className="form-label" htmlFor="destinationRegion">
-              <i className="bi bi-geo-alt me-1"></i> Регион доставки
-            </label>
-            <input
-              type="text"
-              id="destinationRegion"
-              className="form-control"
-              maxLength={100}
-              value={destinationRegion}
-              onChange={(e) => setDestinationRegion(e.target.value)}
-              required
-              disabled={loading}
-              aria-label="Регион доставки"
-            />
-          </div>
-
-          <div className="mb-3">
-            <label className="form-label" htmlFor="priority">
-              <i className="bi bi-star me-1"></i> Приоритет (1-3)
-            </label>
-            <input
-              type="number"
-              id="priority"
-              className="form-control"
-              min={1}
-              max={3}
-              value={priority}
-              onChange={(e) => setPriority(e.target.value)}
-              disabled={loading}
-              aria-label="Приоритет заказа"
-            />
-          </div>
-
-          <div className="mb-3">
-            <label className="form-label" htmlFor="plannedDeparture">
-              <i className="bi bi-calendar me-1"></i> Плановая отгрузка
-            </label>
-            <input
-              type="datetime-local"
-              id="plannedDeparture"
-              className="form-control"
-              value={plannedDeparture}
-              onChange={(e) => setPlannedDeparture(e.target.value)}
-              required
-              disabled={loading}
-              aria-label="Дата и время отгрузки"
-            />
-          </div>
-
-          <div className="d-flex gap-2 mb-3">
-            <button type="submit" className="btn btn-primary flex-fill" disabled={loading}>
-              <i className="bi bi-check-lg me-1"></i> Сохранить
-            </button>
-            <Link to={backUrl} className="btn btn-outline-secondary flex-fill">
-              <i className="bi bi-x-lg me-1"></i> Отмена
+              <i className="bi bi-x-circle"></i>
+              <span>Отмена</span>
             </Link>
+            <button
+              type="submit"
+              className="btn btn-outline-success d-inline-flex align-items-center justify-content-center gap-2"
+              style={{ width: '150px' }}
+              disabled={loading}
+            >
+              <i className="bi bi-check-circle"></i>
+              <span>{isEdit ? 'Сохранить' : 'Создать'}</span>
+            </button>
           </div>
         </form>
       </div>

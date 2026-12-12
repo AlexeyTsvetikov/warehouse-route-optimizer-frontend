@@ -90,16 +90,30 @@ export function UserFormPage() {
   };
 
   return (
-    <div className="container" style={{ maxWidth: '700px' }}>
+    <div className="container py-3" style={{ maxWidth: '760px' }}>
       <div className="card card-custom p-4">
-        <h1 className="text-center mb-4">
-          <i className={`bi ${isEdit ? 'bi-pencil-square' : 'bi-plus-circle'} me-2`}></i>
-          {isEdit ? 'Редактировать пользователя' : 'Создать пользователя'}
-        </h1>
+        <div className="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-3 mb-4 border-bottom">
+          <div>
+            <h1 className="h4 mb-0 fw-bold text-dark">
+              {isEdit ? 'Редактирование пользователя' : 'Новый пользователь'}
+            </h1>
+            {isEdit && username && <div className="text-muted small mt-2">Логин: {username}</div>}
+          </div>
+
+          {isEdit && id && (
+            <Link
+              to={`/users/change-password/${id}${queryString}`}
+              className="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2 text-nowrap px-3"
+            >
+              <i className="bi bi-key"></i>
+              <span>Сменить пароль</span>
+            </Link>
+          )}
+        </div>
 
         {errorMessage && (
-          <div className="alert alert-danger alert-dismissible fade show" role="alert">
-            <i className="bi bi-exclamation-triangle me-1"></i>
+          <div className="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+            <i className="bi bi-exclamation-triangle me-2"></i>
             {errorMessage}
             <button
               type="button"
@@ -111,130 +125,162 @@ export function UserFormPage() {
         )}
 
         <form onSubmit={handleSubmit}>
-          <div className="mb-3">
-            <label className="form-label" htmlFor="username">
-              <i className="bi bi-person-badge me-1"></i> Логин
-            </label>
-            <input
-              type="text"
-              id="username"
-              className="form-control"
-              minLength={3}
-              maxLength={50}
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              required
-              disabled={loading}
-              aria-label="Логин пользователя"
-            />
-          </div>
-
-          {!isEdit && (
-            <div className="mb-3">
-              <label className="form-label" htmlFor="password">
-                <i className="bi bi-key me-1"></i> Пароль
+          <div className="row g-3 mb-3">
+            <div className={isEdit ? 'col-12 col-md-6' : 'col-12 col-md-6'}>
+              <label className="form-label fw-medium" htmlFor="username">
+                Логин <span className="text-danger">*</span>
               </label>
               <input
-                type="password"
-                id="password"
+                type="text"
+                id="username"
                 className="form-control"
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Например, ivanov"
+                minLength={3}
+                maxLength={50}
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
                 required
                 disabled={loading}
-                aria-label="Пароль пользователя"
               />
             </div>
-          )}
 
-          <div className="row">
-            <div className="col-md-6 mb-3">
-              <label className="form-label" htmlFor="firstName">
-                <i className="bi bi-person me-1"></i> Имя
+            {!isEdit ? (
+              <div className="col-12 col-md-6">
+                <label className="form-label fw-medium" htmlFor="password">
+                  Пароль <span className="text-danger">*</span>
+                </label>
+                <input
+                  type="password"
+                  id="password"
+                  className="form-control"
+                  placeholder="Минимум 6 символов"
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  disabled={loading}
+                />
+              </div>
+            ) : (
+              <div className="col-12 col-md-6">
+                <label className="form-label fw-medium" htmlFor="role">
+                  Роль <span className="text-danger">*</span>
+                </label>
+                <select
+                  id="role"
+                  className="form-select"
+                  value={role}
+                  onChange={(e) => setRole(e.target.value as Role)}
+                  required
+                  disabled={loading}
+                >
+                  {ALL_ROLES.map((r) => (
+                    <option key={r} value={r}>
+                      {ROLE_LABELS[r]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+
+          <div className="row g-3 mb-3">
+            <div className="col-12 col-md-6">
+              <label className="form-label fw-medium" htmlFor="firstName">
+                Имя
               </label>
               <input
                 type="text"
                 id="firstName"
                 className="form-control"
+                placeholder="Иван"
                 maxLength={100}
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
                 disabled={loading}
-                aria-label="Имя пользователя"
               />
             </div>
-            <div className="col-md-6 mb-3">
-              <label className="form-label" htmlFor="lastName">
-                <i className="bi bi-person me-1"></i> Фамилия
+
+            <div className="col-12 col-md-6">
+              <label className="form-label fw-medium" htmlFor="lastName">
+                Фамилия
               </label>
               <input
                 type="text"
                 id="lastName"
                 className="form-control"
+                placeholder="Иванов"
                 maxLength={100}
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
                 disabled={loading}
-                aria-label="Фамилия пользователя"
               />
             </div>
           </div>
 
-          <div className="mb-3">
-            <label className="form-label" htmlFor="role">
-              <i className="bi bi-shield me-1"></i> Роль
-            </label>
-            <select
-              id="role"
-              className="form-select"
-              value={role}
-              onChange={(e) => setRole(e.target.value as Role)}
-              required
-              disabled={loading}
-              aria-label="Роль пользователя"
-            >
-              {ALL_ROLES.map((r) => (
-                <option key={r} value={r}>
-                  {ROLE_LABELS[r]} ({r})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {isEdit && id && (
-            <div className="mt-4">
-              <Link
-                to={`/users/change-password/${id}${queryString}`}
-                className="btn btn-outline-warning w-100"
-              >
-                <i className="bi bi-key me-1"></i> Сменить пароль
-              </Link>
+          {!isEdit && (
+            <div className="row g-3 mb-4 pb-4 border-bottom">
+              <div className="col-12 col-md-6">
+                <label className="form-label fw-medium" htmlFor="role">
+                  Роль <span className="text-danger">*</span>
+                </label>
+                <select
+                  id="role"
+                  className="form-select"
+                  value={role}
+                  onChange={(e) => setRole(e.target.value as Role)}
+                  required
+                  disabled={loading}
+                >
+                  {ALL_ROLES.map((r) => (
+                    <option key={r} value={r}>
+                      {ROLE_LABELS[r]}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           )}
 
-          <div className="d-flex gap-2 mt-3">
-            <button type="submit" className="btn btn-primary flex-fill" disabled={loading}>
-              <i className="bi bi-check-lg me-1"></i> Сохранить
-            </button>
-            <Link to={backUrl} className="btn btn-outline-secondary flex-fill">
-              <i className="bi bi-x-lg me-1"></i> Отмена
-            </Link>
+          {isEdit && <div className="mb-4 pb-2 border-bottom"></div>}
+
+          <div className="d-flex flex-wrap align-items-stretch justify-content-between gap-2">
+            <div>
+              {isEdit && (
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  className="btn btn-outline-danger d-inline-flex align-items-center justify-content-center gap-2"
+                  style={{ width: '150px' }}
+                  disabled={loading}
+                >
+                  <i className="bi bi-trash"></i>
+                  <span>Удалить</span>
+                </button>
+              )}
+            </div>
+
+            <div className="d-flex flex-wrap align-items-stretch gap-2 ms-auto">
+              <Link
+                to={backUrl}
+                className="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2"
+                style={{ width: '150px' }}
+              >
+                <i className="bi bi-x-circle"></i>
+                <span>Отмена</span>
+              </Link>
+              <button
+                type="submit"
+                className="btn btn-outline-success d-inline-flex align-items-center justify-content-center gap-2"
+                style={{ width: '150px' }}
+                disabled={loading}
+              >
+                <i className="bi bi-check-circle"></i>
+                <span>{isEdit ? 'Сохранить' : 'Создать'}</span>
+              </button>
+            </div>
           </div>
         </form>
-
-        {isEdit && (
-          <div className="mt-4">
-            <button
-              type="button"
-              onClick={handleDelete}
-              className="btn btn-danger w-100"
-              disabled={loading}
-            >
-              <i className="bi bi-trash3 me-1"></i> Удалить пользователя
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );

@@ -12,12 +12,16 @@ export const stockService = {
     page = 1,
     perPage = 10,
     search = '',
-    location = ''
+    location = '',
+    sort = 'id',
+    order: 'ASC' | 'DESC' = 'ASC'
   ): Promise<Page<StockResponse>> => {
     const res = await api.get<Page<StockResponse>>('/stocks', {
       params: {
         page,
         perPage,
+        sort,
+        order,
         search: search.trim() || undefined,
         location: location.trim() || undefined,
       },

@@ -2,15 +2,21 @@ import { useEffect, useState } from 'react';
 import { locationService } from '../../services/locationService';
 import { useFilteredList } from '../../hooks/useFilteredList';
 import { Pagination } from '../../components/Pagination';
-import { LOCATION_TYPE_LABELS, type LocationResponse } from '../../types/location';
+import {
+  LOCATION_TYPE_LABELS,
+  type LocationResponse,
+  type LocationType,
+} from '../../types/location';
 
 export function TsdLocationsListPage() {
   const {
     currentPage,
     appliedSearch,
+    appliedFilter,
     searchInput,
     setSearchInput,
     updateUrlParams,
+    handleFilterChange,
     handleSearchSubmit,
     handleReset,
   } = useFilteredList();
@@ -27,11 +33,18 @@ export function TsdLocationsListPage() {
       setLoading(true);
       setErrorMessage(null);
       try {
-        const data = await locationService.getAll(currentPage, 15, 'code', 'ASC', appliedSearch);
+        const data = await locationService.getAll(
+          currentPage,
+          15,
+          'code',
+          'ASC',
+          appliedSearch,
+          (appliedFilter as LocationType) || undefined
+        );
         if (isCancelled) return;
 
         if (data.content.length === 0 && currentPage > 1 && data.page.totalPages > 0) {
-          updateUrlParams(data.page.totalPages, appliedSearch, '');
+          updateUrlParams(data.page.totalPages, appliedSearch, appliedFilter);
           return;
         }
 
@@ -53,41 +66,72 @@ export function TsdLocationsListPage() {
     return () => {
       isCancelled = true;
     };
-  }, [currentPage, appliedSearch, updateUrlParams]);
+  }, [currentPage, appliedSearch, appliedFilter, updateUrlParams]);
+
+  const hasActiveFilters = Boolean(appliedSearch || appliedFilter);
 
   return (
     <div
       className="card card-custom"
       style={{ minHeight: '75vh', display: 'flex', flexDirection: 'column' }}
     >
-      <div className="p-3 border-bottom text-center">
-        <h5 className="mb-0 text-dark fw-bold">Локации</h5>
-      </div>
-
-      <div className="p-3 border-bottom">
-        {errorMessage && <div className="alert alert-danger py-2 mb-2">{errorMessage}</div>}
-
-        <form onSubmit={handleSearchSubmit} className="d-flex gap-2">
-          <input
-            type="text"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            className="form-control"
-            placeholder="Поиск локаций..."
-            aria-label="Поиск по коду или типу локации"
-          />
-          <button type="submit" className="btn btn-primary" disabled={loading} title="Найти">
-            <i className="bi bi-search"></i>
-          </button>
+      <div className="p-3 border-bottom d-flex justify-content-between align-items-center">
+        <h1 className="h5 mb-0 text-dark fw-bold d-flex align-items-center gap-2">
+          <i className="bi bi-geo-alt text-success"></i>
+          <span>Локации</span>
+        </h1>
+        {hasActiveFilters && (
           <button
             type="button"
             onClick={handleReset}
-            className="btn btn-outline-secondary"
+            className="btn btn-sm btn-light border text-secondary d-inline-flex align-items-center gap-1"
             disabled={loading}
-            title="Сбросить"
           >
-            <i className="bi bi-arrow-repeat"></i>
+            <i className="bi bi-arrow-counterclockwise"></i>
+            <span>Сбросить фильтры</span>
           </button>
+        )}
+      </div>
+
+      <div className="p-3 border-bottom bg-light-subtle">
+        {errorMessage && <div className="alert alert-danger py-2 mb-2">{errorMessage}</div>}
+
+        <select
+          className="form-select mb-2"
+          value={appliedFilter}
+          onChange={(e) => handleFilterChange(e.target.value)}
+          disabled={loading}
+          aria-label="Тип локации"
+        >
+          <option value="">Все типы локаций</option>
+          {(Object.entries(LOCATION_TYPE_LABELS) as [LocationType, string][]).map(
+            ([typeKey, label]) => (
+              <option key={typeKey} value={typeKey}>
+                {label}
+              </option>
+            )
+          )}
+        </select>
+
+        <form onSubmit={handleSearchSubmit}>
+          <div className="input-group">
+            <input
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              className="form-control"
+              placeholder="Поиск по коду или описанию..."
+              aria-label="Поиск по коду или описанию локации"
+            />
+            <button
+              type="submit"
+              className="btn btn-light border text-secondary px-3"
+              disabled={loading}
+              title="Найти"
+            >
+              <i className="bi bi-search"></i>
+            </button>
+          </div>
         </form>
       </div>
 
@@ -96,41 +140,38 @@ export function TsdLocationsListPage() {
           <div className="text-center text-muted py-5">Загрузка...</div>
         ) : locations.length === 0 ? (
           <div className="text-center text-muted py-5">
-            <i className="bi bi-inbox" style={{ fontSize: '4rem' }}></i>
-            <p className="mt-2">Ничего не найдено</p>
+            <i className="bi bi-inbox fs-1 d-block mb-2"></i>
+            <div>Ничего не найдено</div>
           </div>
         ) : (
           locations.map((loc) => (
-            <div
-              key={loc.id}
-              className="list-group-item mb-2 rounded p-3 shadow-sm border-0"
-              style={{ background: '#fff' }}
-            >
+            <div key={loc.id} className="mb-2 rounded-3 p-3 border shadow-sm bg-white">
               <div className="d-flex align-items-center">
-                <div className="bg-light rounded p-2 me-3">
-                  <i
-                    className={`bi bi-geo-alt ${loc.isActive ? 'text-success' : 'text-muted'}`}
-                    style={{ fontSize: '1.5rem' }}
-                  ></i>
+                <div className="bg-light rounded-2 p-2 me-3 text-secondary">
+                  <i className="bi bi-geo-alt fs-4"></i>
                 </div>
 
-                <div className="flex-grow-1">
-                  <div className="d-flex justify-content-between align-items-center">
-                    <div>
+                <div className="flex-grow-1 min-w-0">
+                  <div className="d-flex justify-content-between align-items-center gap-2">
+                    <div className="text-truncate">
                       <strong className="text-dark">{loc.code}</strong>
                       <span className="text-muted ms-2 small">
                         • {LOCATION_TYPE_LABELS[loc.type] ?? loc.type}
                       </span>
                     </div>
 
-                    <small className={`fw-medium ${loc.isActive ? 'text-success' : 'text-danger'}`}>
-                      <i className="bi bi-circle-fill me-1" style={{ fontSize: '0.5rem' }}></i>
-                      {loc.isActive ? 'Активна' : 'Не активна'}
+                    <small
+                      className={`fw-medium text-nowrap d-inline-flex align-items-center gap-1 ${
+                        loc.isActive ? 'text-success' : 'text-danger'
+                      }`}
+                    >
+                      <i className="bi bi-circle-fill" style={{ fontSize: '0.45rem' }}></i>
+                      <span>{loc.isActive ? 'Активна' : 'Не активна'}</span>
                     </small>
                   </div>
 
                   {loc.description && (
-                    <div className="mt-1 text-secondary small">{loc.description}</div>
+                    <div className="mt-1 text-secondary small text-truncate">{loc.description}</div>
                   )}
                 </div>
               </div>
@@ -144,7 +185,7 @@ export function TsdLocationsListPage() {
           <Pagination
             currentPage={currentPage}
             totalPages={totalPages}
-            onPageChange={(page) => updateUrlParams(page, appliedSearch, '')}
+            onPageChange={(page) => updateUrlParams(page, appliedSearch, appliedFilter)}
             disabled={loading}
           />
         </div>

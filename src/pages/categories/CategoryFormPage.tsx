@@ -79,16 +79,19 @@ export function CategoryFormPage({ user }: CategoryFormPageProps) {
   };
 
   return (
-    <div className="container" style={{ maxWidth: '700px' }}>
+    <div className="container py-3" style={{ maxWidth: '760px' }}>
       <div className="card card-custom p-4">
-        <h1 className="text-center mb-4">
-          <i className={`bi ${isEdit ? 'bi-pencil-square' : 'bi-plus-circle'} me-2`}></i>
-          {isEdit ? 'Редактировать категорию' : 'Создать категорию'}
-        </h1>
+        <div className="pb-3 mb-4 border-bottom">
+          <h1 className="h4 mb-0 fw-bold text-dark">
+            {isEdit ? 'Редактирование категории' : 'Новая категория'}
+          </h1>
+          {isEdit && name && <div className="text-muted small mt-2">{name}</div>}
+        </div>
 
         {errorMessage && (
-          <div className="alert alert-danger alert-dismissible fade show" role="alert">
-            <i className="bi bi-exclamation-triangle me-1"></i> {errorMessage}
+          <div className="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+            <i className="bi bi-exclamation-triangle me-2"></i>
+            {errorMessage}
             <button
               type="button"
               className="btn-close"
@@ -100,60 +103,75 @@ export function CategoryFormPage({ user }: CategoryFormPageProps) {
 
         <form onSubmit={handleSubmit}>
           <div className="mb-3">
-            <label className="form-label" htmlFor="name">
-              <i className="bi bi-tag me-1"></i> Название
+            <label className="form-label fw-medium" htmlFor="name">
+              Название <span className="text-danger">*</span>
             </label>
             <input
               type="text"
               id="name"
               className="form-control"
+              placeholder="Например, Выхлопная система"
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={100}
               required
               disabled={loading}
-              aria-label="Название категории"
             />
           </div>
 
-          <div className="mb-3">
-            <label className="form-label" htmlFor="description">
-              <i className="bi bi-file-text me-1"></i> Описание
+          <div className="mb-4 pb-4 border-bottom">
+            <label className="form-label fw-medium" htmlFor="description">
+              Описание
             </label>
             <textarea
               id="description"
               className="form-control"
               rows={3}
+              placeholder="Краткое описание товаров, входящих в категорию..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               maxLength={500}
               disabled={loading}
-              aria-label="Описание категории"
             ></textarea>
           </div>
 
-          <div className="d-flex gap-2 mb-3">
-            <button type="submit" className="btn btn-primary flex-fill" disabled={loading}>
-              <i className="bi bi-check-lg me-1"></i> Сохранить
-            </button>
-            <Link to={backUrl} className="btn btn-outline-secondary flex-fill">
-              <i className="bi bi-x-lg me-1"></i> Отмена
-            </Link>
+          <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+              {canManage && isEdit && (
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  className="btn btn-outline-danger d-inline-flex align-items-center justify-content-center gap-2 px-3"
+                  style={{ minWidth: '170px' }}
+                  disabled={loading}
+                >
+                  <i className="bi bi-trash"></i>
+                  <span>Удалить категорию</span>
+                </button>
+              )}
+            </div>
+
+            <div className="d-flex flex-wrap align-items-stretch gap-2 ms-auto">
+              <Link
+                to={backUrl}
+                className="btn btn-outline-secondary d-inline-flex align-items-center justify-content-center gap-2"
+                style={{ width: '150px' }}
+              >
+                <i className="bi bi-x-circle"></i>
+                <span>Отмена</span>
+              </Link>
+              <button
+                type="submit"
+                className="btn btn-outline-success d-inline-flex align-items-center justify-content-center gap-2"
+                style={{ width: '150px' }}
+                disabled={loading}
+              >
+                <i className="bi bi-check-circle"></i>
+                <span>{isEdit ? 'Сохранить' : 'Создать'}</span>
+              </button>
+            </div>
           </div>
         </form>
-
-        {canManage && isEdit && (
-          <div className="mt-4">
-            <button
-              type="button"
-              onClick={handleDelete}
-              className="btn btn-danger w-100"
-              disabled={loading}
-            >
-              <i className="bi bi-trash3 me-1"></i> Удалить категорию
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );

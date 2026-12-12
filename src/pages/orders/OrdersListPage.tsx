@@ -1,6 +1,8 @@
-import { useEffect, useState, useCallback, type SyntheticEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { orderService } from '../../services/orderService';
+import { useFilteredList } from '../../hooks/useFilteredList';
+import { SortableHeader } from '../../components/SortableHeader';
 import { canManageCatalog } from '../../utils/permissions';
 import { Pagination } from '../../components/Pagination';
 import {
@@ -45,34 +47,32 @@ export function formatDateTime(isoString: string): string {
 
 export function OrdersListPage({ user }: OrdersListPageProps) {
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
 
-  const currentPage = Number(searchParams.get('page')) || 1;
-  const appliedSearch = searchParams.get('search') || '';
-  const appliedStatus = (searchParams.get('status') as OrderStatus) || '';
+  const {
+    currentPage,
+    appliedSearch,
+    appliedFilter: appliedStatus,
+    appliedSort,
+    appliedOrder,
+    searchInput,
+    setSearchInput,
+    updateUrlParams,
+    handleSearchSubmit,
+    handleFilterChange: handleStatusChange,
+    handleSort,
+    handleReset,
+  } = useFilteredList('status', 'createdAt', 'DESC');
 
   const [orders, setOrders] = useState<OrderResponse[]>([]);
-  const [searchInput, setSearchInput] = useState(appliedSearch);
   const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const canManage = canManageCatalog(user);
 
-  const updateUrlParams = useCallback(
-    (page: number, search: string, status: string) => {
-      const params: Record<string, string> = {};
-      if (page > 1) params.page = String(page);
-      if (search.trim()) params.search = search.trim();
-      if (status) params.status = status;
-      setSearchParams(params);
-    },
-    [setSearchParams]
-  );
-
   useEffect(() => {
     let isCancelled = false;
-    setSearchInput(appliedSearch);
 
     const fetchOrders = async () => {
       setLoading(true);
@@ -81,10 +81,10 @@ export function OrdersListPage({ user }: OrdersListPageProps) {
         const data = await orderService.getAll(
           currentPage,
           10,
-          'createdAt',
-          'DESC',
+          appliedSort,
+          appliedOrder,
           appliedSearch,
-          appliedStatus
+          appliedStatus as OrderStatus
         );
         if (isCancelled) return;
 
@@ -111,38 +111,38 @@ export function OrdersListPage({ user }: OrdersListPageProps) {
     return () => {
       isCancelled = true;
     };
-  }, [currentPage, appliedSearch, appliedStatus, updateUrlParams]);
+  }, [currentPage, appliedSearch, appliedStatus, appliedSort, appliedOrder, updateUrlParams]);
 
-  const handleSearchSubmit = (e: SyntheticEvent) => {
-    e.preventDefault();
-    updateUrlParams(1, searchInput, appliedStatus);
-  };
-
-  const handleStatusChange = (newStatus: string) => {
-    updateUrlParams(1, appliedSearch, newStatus);
-  };
-
-  const handleReset = () => {
-    setSearchInput('');
-    setSearchParams({});
-  };
-
-  const currentQueryString = searchParams.toString() ? `?${searchParams.toString()}` : '';
+  const currentQueryString = location.search;
+  const hasActiveFilters = Boolean(appliedSearch || appliedStatus);
 
   return (
-    <div className="container">
+    <div className="container py-3">
       <div className="card card-custom p-4">
-        <h1 className="text-center mb-4">
-          <i className="bi bi-truck me-2"></i> Заказы
-        </h1>
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom">
+          <h1 className="h4 mb-0 fw-bold d-flex align-items-center gap-2">
+            <i className="bi bi-truck text-success fs-5"></i>
+            <span>Заказы</span>
+          </h1>
 
-        {error && <div className="alert alert-danger">{error}</div>}
+          {canManage && (
+            <Link
+              to={`/orders/create${currentQueryString}`}
+              className="btn btn-success d-inline-flex align-items-center gap-2 px-3"
+            >
+              <i className="bi bi-plus-circle"></i>
+              <span>Добавить заказ</span>
+            </Link>
+          )}
+        </div>
 
-        <div className="row g-2 mb-4 align-items-center">
-          <div className="col-12 col-md-3">
+        {error && <div className="alert alert-danger mb-3">{error}</div>}
+
+        <div className="row g-2 mb-4 align-items-stretch">
+          <div className="col-12 col-md-4 col-lg-3">
             <select
               aria-label="Фильтр по статусу"
-              className="form-select"
+              className="form-select h-100"
               value={appliedStatus}
               onChange={(e) => handleStatusChange(e.target.value)}
               disabled={loading}
@@ -150,84 +150,146 @@ export function OrdersListPage({ user }: OrdersListPageProps) {
               <option value="">Все статусы</option>
               {ALL_STATUSES.map((s) => (
                 <option key={s} value={s}>
-                  {ORDER_STATUS_LABELS[s]} ({s})
+                  {ORDER_STATUS_LABELS[s]}
                 </option>
               ))}
             </select>
           </div>
 
           <div className="col-12 col-md">
-            <form onSubmit={handleSearchSubmit} className="d-flex gap-2">
-              <input
-                type="text"
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                className="form-control"
-                placeholder="Поиск по номеру, клиенту или региону..."
-                aria-label="Поиск заказов"
-              />
-              <button type="submit" className="btn btn-primary" title="Найти" disabled={loading}>
-                <i className="bi bi-search"></i>
-              </button>
-              <button
-                type="button"
-                onClick={handleReset}
-                className="btn btn-outline-secondary"
-                title="Сбросить поиск"
-                disabled={loading}
-              >
-                <i className="bi bi-arrow-repeat"></i>
-              </button>
+            <form onSubmit={handleSearchSubmit} className="d-flex gap-2 h-100">
+              <div className="input-group">
+                <input
+                  type="text"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  className="form-control"
+                  placeholder="Поиск по номеру, клиенту или региону..."
+                  aria-label="Поиск заказов"
+                />
+                <button
+                  type="submit"
+                  className="btn btn-light border text-secondary px-3"
+                  title="Найти"
+                  disabled={loading}
+                >
+                  <i className="bi bi-search"></i>
+                </button>
+              </div>
+
+              {hasActiveFilters && (
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  className="btn btn-light border text-secondary text-nowrap d-inline-flex align-items-center gap-2 px-3"
+                  disabled={loading}
+                >
+                  <i className="bi bi-arrow-counterclockwise"></i>
+                  <span>Сбросить фильтры</span>
+                </button>
+              )}
             </form>
           </div>
-
-          {canManage && (
-            <div className="col-12 col-md-auto">
-              <Link to={`/orders/create${currentQueryString}`} className="btn btn-success w-100">
-                <i className="bi bi-plus-lg me-1"></i> Добавить
-              </Link>
-            </div>
-          )}
         </div>
 
         <div className="table-responsive">
-          <table className="table table-hover align-middle">
+          <table className="table table-hover align-middle mb-3">
             <thead className="table-light">
-              <tr style={{ backgroundColor: '#e8f5e9' }}>
-                <th>
-                  <i className="bi bi-hash me-1"></i> Номер
-                </th>
-                <th>
-                  <i className="bi bi-tag me-1"></i> Тип
-                </th>
-                <th>
-                  <i className="bi bi-person me-1"></i> Клиент
-                </th>
-                <th>
-                  <i className="bi bi-geo-alt me-1"></i> Регион
-                </th>
-                <th>
-                  <i className="bi bi-star me-1"></i> Приоритет
-                </th>
-                <th>
-                  <i className="bi bi-calendar me-1"></i> Отправка
-                </th>
-                <th>
-                  <i className="bi bi-info-circle me-1"></i> Статус
-                </th>
+              <tr>
+                <SortableHeader
+                  label="Номер"
+                  field="orderNumber"
+                  currentSort={appliedSort}
+                  currentOrder={appliedOrder}
+                  onSort={handleSort}
+                  style={{ width: '14%' }}
+                />
+                <SortableHeader
+                  label="Тип"
+                  field="type"
+                  currentSort={appliedSort}
+                  currentOrder={appliedOrder}
+                  onSort={handleSort}
+                  style={{ width: '12%' }}
+                />
+                <SortableHeader
+                  label="Клиент"
+                  field="customerName"
+                  currentSort={appliedSort}
+                  currentOrder={appliedOrder}
+                  onSort={handleSort}
+                  style={{ width: '16%' }}
+                />
+                <SortableHeader
+                  label="Регион"
+                  field="destinationRegion"
+                  currentSort={appliedSort}
+                  currentOrder={appliedOrder}
+                  onSort={handleSort}
+                  style={{ width: '16%' }}
+                />
+                <SortableHeader
+                  label="Приоритет"
+                  field="priority"
+                  currentSort={appliedSort}
+                  currentOrder={appliedOrder}
+                  onSort={handleSort}
+                  className="text-center"
+                  style={{ width: '11%' }}
+                />
+                <SortableHeader
+                  label="Отправка"
+                  field="plannedDeparture"
+                  currentSort={appliedSort}
+                  currentOrder={appliedOrder}
+                  onSort={handleSort}
+                  style={{ width: '15%' }}
+                />
+                <SortableHeader
+                  label="Статус"
+                  field="status"
+                  currentSort={appliedSort}
+                  currentOrder={appliedOrder}
+                  onSort={handleSort}
+                  className="text-center"
+                  style={{ width: '13%' }}
+                />
+                <th style={{ width: '3%' }}></th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan={7} className="text-center py-4 text-muted">
-                    Загрузка...
-                  </td>
-                </tr>
+                Array.from({ length: 8 }).map((_, idx) => (
+                  <tr key={idx} className="placeholder-glow">
+                    <td>
+                      <span className="placeholder col-9 rounded"></span>
+                    </td>
+                    <td>
+                      <span className="placeholder col-8 rounded"></span>
+                    </td>
+                    <td>
+                      <span className="placeholder col-8 rounded"></span>
+                    </td>
+                    <td>
+                      <span className="placeholder col-9 rounded"></span>
+                    </td>
+                    <td className="text-center">
+                      <span className="placeholder col-4 rounded"></span>
+                    </td>
+                    <td>
+                      <span className="placeholder col-10 rounded"></span>
+                    </td>
+                    <td className="text-center">
+                      <span className="placeholder col-8 rounded"></span>
+                    </td>
+                    <td></td>
+                  </tr>
+                ))
               ) : orders.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-center text-muted py-4">
-                    <i className="bi bi-inbox me-1"></i> Заказы не найдены
+                  <td colSpan={8} className="text-center py-5 text-muted">
+                    <i className="bi bi-inbox fs-2 d-block mb-2"></i>
+                    Заказы не найдены
                   </td>
                 </tr>
               ) : (
@@ -237,16 +299,40 @@ export function OrdersListPage({ user }: OrdersListPageProps) {
                     onClick={() => navigate(`/orders/${order.orderNumber}${currentQueryString}`)}
                     style={{ cursor: 'pointer' }}
                   >
-                    <td className="fw-bold">{order.orderNumber}</td>
+                    <td className="fw-bold text-dark">{order.orderNumber}</td>
                     <td>{ORDER_TYPE_LABELS[order.type] ?? order.type}</td>
                     <td>{order.customerName || '—'}</td>
-                    <td>{order.destinationRegion}</td>
-                    <td>{order.priority ?? '—'}</td>
-                    <td>{formatDateTime(order.plannedDeparture)}</td>
-                    <td>
-                      <span className={getOrderStatusBadgeClass(order.status)}>
+                    <td>{order.destinationRegion || '—'}</td>
+                    <td className="text-center">
+                      {order.priority != null ? (
+                        <span
+                          className={
+                            order.priority === 1
+                              ? 'fw-bold text-danger'
+                              : order.priority === 2
+                                ? 'fw-medium text-dark'
+                                : 'text-secondary'
+                          }
+                        >
+                          {order.priority}
+                        </span>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td className="text-secondary small">
+                      {order.plannedDeparture ? formatDateTime(order.plannedDeparture) : '—'}
+                    </td>
+                    <td className="text-center">
+                      <span
+                        className={`badge rounded-2 fw-medium px-2 py-1 d-inline-flex justify-content-center ${getOrderStatusBadgeClass(order.status)}`}
+                        style={{ minWidth: '104px', fontSize: '0.82rem' }}
+                      >
                         {ORDER_STATUS_LABELS[order.status] ?? order.status}
                       </span>
+                    </td>
+                    <td className="text-end text-muted">
+                      <i className="bi bi-chevron-right small"></i>
                     </td>
                   </tr>
                 ))
